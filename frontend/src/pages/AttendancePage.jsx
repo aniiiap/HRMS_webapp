@@ -166,7 +166,7 @@ function DualTimeCell({ actual, requested, showRequested }) {
 }
 
 export default function AttendancePage() {
-  const { isManagerPlus, isPrivileged } = useAuth()
+  const { isManagerPlus, isPrivileged, user } = useAuth()
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('overview')
   const [rows, setRows] = useState([])
@@ -180,6 +180,8 @@ export default function AttendancePage() {
   const [requestTypes, setRequestTypes] = useState({})
   const [exactTimes, setExactTimes] = useState({})
   const [leaveRules, setLeaveRules] = useState([])
+  const [applicableRules, setApplicableRules] = useState([])
+  const [leaveBalances, setLeaveBalances] = useState([])
   const [leaveForms, setLeaveForms] = useState({})
   const [reasons, setReasons] = useState({})
   const [approvalOpen, setApprovalOpen] = useState({})
@@ -211,27 +213,39 @@ export default function AttendancePage() {
     setLoading(true)
     try {
       if (isManagerPlus) {
-        const [orgRes, { data: heat }, { data: logData }, { data: corrData }, { data: rulesData }] = await Promise.all([
+        const [orgRes, { data: heat }, { data: logData }, { data: corrData }, rulesRes, balancesRes] = await Promise.all([
           api.get('/api/organizations/'),
           api.get('/api/attendance/heatmap/', { params: { year, month } }),
           api.get('/api/attendance/', { params: { ordering: '-date', page_size: 100 } }),
           api.get('/api/attendance/correction_requests/'),
-          api.get('/api/leave-rules/'),
+          api.get('/api/leave-rules/applicable/').catch(() => ({ data: [] })),
+          api.get('/api/leaves/balances/').catch(() => ({ data: [] })),
         ])
         const orgs = Array.isArray(orgRes.data) ? orgRes.data : orgRes.data.results || []
         setOrgConfig(orgs[0] || null)
         setHeatmap(heat)
         setLogs(Array.isArray(logData) ? logData : logData.results || [])
         setCorrections(Array.isArray(corrData) ? corrData : corrData.results || [])
-        setLeaveRules(Array.isArray(rulesData) ? rulesData : rulesData.results || [])
+        const appRules = Array.isArray(rulesRes?.data) ? rulesRes.data : rulesRes?.data?.results || []
+        setLeaveRules(appRules)
+        setApplicableRules(appRules)
+        const balData = Array.isArray(balancesRes?.data) ? balancesRes.data : balancesRes?.data?.results || []
+        setLeaveBalances(balData)
       } else {
-        const [orgRes, { data }] = await Promise.all([
+        const [orgRes, { data }, rulesRes, balancesRes] = await Promise.all([
           api.get('/api/organizations/'),
           api.get('/api/attendance/', { params: { ordering: '-date', page_size: 100 } }),
+          api.get('/api/leave-rules/applicable/').catch(() => ({ data: [] })),
+          api.get('/api/leaves/balances/').catch(() => ({ data: [] })),
         ])
         const orgs = Array.isArray(orgRes.data) ? orgRes.data : orgRes.data.results || []
         setOrgConfig(orgs[0] || null)
         setRows(Array.isArray(data) ? data : data.results || [])
+        const appRules = Array.isArray(rulesRes?.data) ? rulesRes.data : rulesRes?.data?.results || []
+        setLeaveRules(appRules)
+        setApplicableRules(appRules)
+        const balData = Array.isArray(balancesRes?.data) ? balancesRes.data : balancesRes?.data?.results || []
+        setLeaveBalances(balData)
       }
     } catch (err) {
       setError(messageFromError(err))
@@ -302,6 +316,25 @@ export default function AttendancePage() {
     }
   }
 
+  function getEmployeeAvailableLeaves(employeeId) {
+    const targetEmpId = employeeId || user?.employee_profile?.id
+    const empBal = leaveBalances.find((b) => b.employee_id === targetEmpId) || leaveBalances[0]
+    const bMap = empBal?.balances || {}
+
+    return applicableRules
+      .map((rule) => {
+        const bal = bMap[rule.code]
+        const remaining = bal?.remaining != null ? bal.remaining : (bal?.quota != null ? Math.max(bal.quota - (bal.used || 0), 0) : null)
+        const hasBalance = bal ? (bal.quota == null || remaining > 0) : true
+        return {
+          ...rule,
+          remaining,
+          hasBalance,
+        }
+      })
+      .filter((rule) => rule.hasBalance)
+  }
+
   function defaultExactTimes(row) {
     return {
       check_in: row.check_in ? dayjs(row.check_in).format('YYYY-MM-DDTHH:mm') : `${row.date}T09:00`,
@@ -310,14 +343,73 @@ export default function AttendancePage() {
   }
 
   function openApprovalPanel(row) {
+    const availableLeaves = getEmployeeAvailableLeaves(row.employee)
     setApprovalOpen((prev) => ({ ...prev, [row.id]: true }))
     setRequestTypes((prev) => ({ ...prev, [row.id]: '' }))
     setExactTimes((prev) => ({ ...prev, [row.id]: defaultExactTimes(row) }))
     setLeaveForms((prev) => ({
       ...prev,
-      [row.id]: { start_date: row.date, end_date: row.date, leave_type: leaveRules[0]?.code || 'paid_leave', reason: '' },
+      [row.id]: {
+        start_date: row.date,
+        end_date: row.date,
+        leave_type: availableLeaves[0]?.code || '',
+        half_day: 'none',
+        reason: '',
+      },
     }))
     setReasons((prev) => ({ ...prev, [row.id]: '' }))
+  }
+
+  async function applyLeaveFromAttendance(row) {
+    const availableLeaves = getEmployeeAvailableLeaves(row.employee)
+    const leave = leaveForms[row.id] || {}
+    const startDate = leave.start_date || row.date
+    const halfDay = leave.half_day || 'none'
+    const endDate = halfDay !== 'none' ? startDate : (leave.end_date || row.date)
+    const leaveType = leave.leave_type || availableLeaves[0]?.code
+    const reason = (leave.reason || '').trim()
+
+    if (!leaveType) {
+      toast.error('Please select an available leave type.')
+      return
+    }
+    if (!startDate || !endDate) {
+      toast.error('Please select both start and end date.')
+      return
+    }
+    if (dayjs(endDate).isBefore(dayjs(startDate))) {
+      toast.error('End date cannot be earlier than start date.')
+      return
+    }
+    if (!reason) {
+      toast.error('Please provide a reason for leave.')
+      return
+    }
+
+    const selectedRule = availableLeaves.find((al) => al.code === leaveType)
+    if (selectedRule && selectedRule.remaining != null) {
+      const days = halfDay !== 'none' ? 0.5 : (dayjs(endDate).diff(dayjs(startDate), 'day') + 1)
+      if (days > selectedRule.remaining) {
+        toast.error(`Insufficient balance. You have ${selectedRule.remaining} left for ${selectedRule.name}.`)
+        return
+      }
+    }
+
+    try {
+      await api.post('/api/leaves/', {
+        employee: row.employee,
+        leave_type: leaveType,
+        start_date: startDate,
+        end_date: endDate,
+        half_day: halfDay,
+        reason,
+      })
+      toast.success('Leave request submitted to Leaves Approvals.')
+      setApprovalOpen((prev) => ({ ...prev, [row.id]: false }))
+      await load()
+    } catch (err) {
+      toast.error(messageFromError(err))
+    }
   }
 
   function setApprovalType(row, type) {
@@ -1010,8 +1102,10 @@ export default function AttendancePage() {
           </thead>
           <tbody>
             {filteredRows.map((r) => {
-              const canRequest = (r.anomaly !== 'none' || (!r.check_in && !r.check_out)) && dayjs(r.date).isBefore(dayjs(), 'day')
+              const hasLeave = Boolean(r.leave_status)
+              const canRequest = !hasLeave && (r.anomaly !== 'none' || (!r.check_in && !r.check_out)) && dayjs(r.date).isBefore(dayjs(), 'day')
               const selectedType = requestTypes[r.id] || ''
+              const availableLeaves = getEmployeeAvailableLeaves(r.employee)
 
               return (
                 <Fragment key={r.id}>
@@ -1020,10 +1114,30 @@ export default function AttendancePage() {
                     <td className="px-4 py-3 text-xs">{r.shift_template_name || `${r.shift_start_time || '--:--'} to ${r.shift_end_time || '--:--'}`}</td>
                     <td className="px-4 py-3">{r.check_in ? dayjs(r.check_in).format('HH:mm') : '-'}</td>
                     <td className="px-4 py-3">{r.check_out ? dayjs(r.check_out).format('HH:mm') : '-'}</td>
-                    <td className="px-4 py-3">{anomalyBadge(r.anomaly)}</td>
+                    <td className="px-4 py-3">
+                      {r.leave_status === 'approved' ? (
+                        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                          {r.leave_type_name || 'Leave'}
+                        </span>
+                      ) : r.leave_status === 'pending' ? (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                          {r.leave_type_name || 'Leave'} (Pending)
+                        </span>
+                      ) : (
+                        anomalyBadge(r.anomaly)
+                      )}
+                    </td>
                     <td className="px-4 py-3">{r.work_duration || '-'}</td>
                     <td className="px-4 py-3 align-top">
-                      {!canRequest ? (
+                      {r.leave_status === 'approved' ? (
+                        <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                          Leave approved
+                        </span>
+                      ) : r.leave_status === 'pending' ? (
+                        <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                          Leave pending
+                        </span>
+                      ) : !canRequest ? (
                         <span className="text-xs text-slate-400">-</span>
                       ) : r.correction_request_status === 'pending' ? (
                         <span className="inline-flex rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
@@ -1166,72 +1280,145 @@ export default function AttendancePage() {
                               className="space-y-3 rounded-xl border border-blue-200 bg-white p-4 shadow-sm dark:border-blue-900 dark:bg-slate-900"
                               onSubmit={(e) => {
                                 e.preventDefault()
-                                void requestCorrection(r)
+                                void applyLeaveFromAttendance(r)
                               }}
                             >
-                              <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">Apply for leave</p>
-                              <div className="grid gap-3 sm:grid-cols-2">
-                                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                                  Start date
-                                  <input
-                                    required
-                                    type="date"
-                                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
-                                    value={leaveForms[r.id]?.start_date || r.date}
-                                    onChange={(e) => setLeaveForms({
-                                      ...leaveForms,
-                                      [r.id]: { ...(leaveForms[r.id] || {}), start_date: e.target.value },
-                                    })}
-                                  />
-                                </label>
-                                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                                  End date
-                                  <input
-                                    required
-                                    type="date"
-                                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
-                                    value={leaveForms[r.id]?.end_date || r.date}
-                                    onChange={(e) => setLeaveForms({
-                                      ...leaveForms,
-                                      [r.id]: { ...(leaveForms[r.id] || {}), end_date: e.target.value },
-                                    })}
-                                  />
-                                </label>
-                              </div>
-                              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                                Leave type
-                                <select
-                                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
-                                  value={leaveForms[r.id]?.leave_type || leaveRules[0]?.code || 'paid_leave'}
-                                  onChange={(e) => setLeaveForms({
-                                    ...leaveForms,
-                                    [r.id]: { ...(leaveForms[r.id] || {}), leave_type: e.target.value },
-                                  })}
+                              <div className="flex items-center justify-between">
+                                <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">Apply for leave</p>
+                                <button
+                                  type="button"
+                                  className="text-xs text-brand-600 hover:underline dark:text-brand-400"
+                                  onClick={() => navigate('/leaves?tab=approvals')}
                                 >
-                                  {leaveRules.map((rule) => (
-                                    <option key={rule.id} value={rule.code}>{rule.name}</option>
-                                  ))}
-                                  {leaveRules.length === 0 && <option value="paid_leave">Paid Leave</option>}
-                                </select>
-                              </label>
-                              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                                Reason
-                                <textarea
-                                  required
-                                  rows={2}
-                                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
-                                  placeholder="Why do you need this leave?"
-                                  value={leaveForms[r.id]?.reason || ''}
-                                  onChange={(e) => setLeaveForms({
-                                    ...leaveForms,
-                                    [r.id]: { ...(leaveForms[r.id] || {}), reason: e.target.value },
-                                  })}
-                                />
-                              </label>
-                              <div className="flex flex-wrap gap-2">
-                                <button type="submit" className="btn-primary !px-4 !py-2 text-sm">Apply leave</button>
-                                <button type="button" className="btn-secondary !px-4 !py-2 text-sm" onClick={() => setRequestTypes({ ...requestTypes, [r.id]: '' })}>Back</button>
+                                  Open Leaves page &rarr;
+                                </button>
                               </div>
+
+                              {availableLeaves.length === 0 ? (
+                                <div className="space-y-3">
+                                  <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                                    You do not have any available leave balance to apply.
+                                  </div>
+                                  <div className="flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      className="btn-primary !px-4 !py-2 text-sm"
+                                      onClick={() => navigate('/leaves?tab=balances')}
+                                    >
+                                      View leave balances
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-secondary !px-4 !py-2 text-sm"
+                                      onClick={() => setRequestTypes({ ...requestTypes, [r.id]: '' })}
+                                    >
+                                      Back
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <div className="grid gap-3 sm:grid-cols-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                                      Start date
+                                      <input
+                                        required
+                                        type="date"
+                                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
+                                        value={leaveForms[r.id]?.start_date || r.date}
+                                        onChange={(e) => {
+                                          const sDate = e.target.value
+                                          const isHalf = (leaveForms[r.id]?.half_day || 'none') !== 'none'
+                                          setLeaveForms({
+                                            ...leaveForms,
+                                            [r.id]: {
+                                              ...(leaveForms[r.id] || {}),
+                                              start_date: sDate,
+                                              end_date: isHalf ? sDate : (leaveForms[r.id]?.end_date || sDate),
+                                            },
+                                          })
+                                        }}
+                                      />
+                                    </label>
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                                      End date
+                                      <input
+                                        required
+                                        type="date"
+                                        disabled={(leaveForms[r.id]?.half_day || 'none') !== 'none'}
+                                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950 disabled:bg-slate-100 disabled:opacity-60 dark:disabled:bg-slate-800"
+                                        value={leaveForms[r.id]?.end_date || r.date}
+                                        min={leaveForms[r.id]?.start_date || r.date}
+                                        onChange={(e) => setLeaveForms({
+                                          ...leaveForms,
+                                          [r.id]: { ...(leaveForms[r.id] || {}), end_date: e.target.value },
+                                        })}
+                                      />
+                                    </label>
+                                  </div>
+                                  <div className="grid gap-3 sm:grid-cols-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                                      Leave type
+                                      <select
+                                        required
+                                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
+                                        value={leaveForms[r.id]?.leave_type || availableLeaves[0]?.code || ''}
+                                        onChange={(e) => setLeaveForms({
+                                          ...leaveForms,
+                                          [r.id]: { ...(leaveForms[r.id] || {}), leave_type: e.target.value },
+                                        })}
+                                      >
+                                        {availableLeaves.map((rule) => (
+                                          <option key={rule.id} value={rule.code}>
+                                            {rule.name} {rule.remaining != null ? `(${rule.remaining} left)` : '(Unlimited)'}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </label>
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                                      Duration
+                                      <select
+                                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
+                                        value={leaveForms[r.id]?.half_day || 'none'}
+                                        onChange={(e) => {
+                                          const hDay = e.target.value
+                                          const sDate = leaveForms[r.id]?.start_date || r.date
+                                          setLeaveForms({
+                                            ...leaveForms,
+                                            [r.id]: {
+                                              ...(leaveForms[r.id] || {}),
+                                              half_day: hDay,
+                                              end_date: hDay !== 'none' ? sDate : (leaveForms[r.id]?.end_date || sDate),
+                                            },
+                                          })
+                                        }}
+                                      >
+                                        <option value="none">Full Day</option>
+                                        <option value="first_half">First Half</option>
+                                        <option value="second_half">Second Half</option>
+                                      </select>
+                                    </label>
+                                  </div>
+                                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                                    Reason
+                                    <textarea
+                                      required
+                                      rows={2}
+                                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
+                                      placeholder="Why do you need this leave?"
+                                      value={leaveForms[r.id]?.reason || ''}
+                                      onChange={(e) => setLeaveForms({
+                                        ...leaveForms,
+                                        [r.id]: { ...(leaveForms[r.id] || {}), reason: e.target.value },
+                                      })}
+                                    />
+                                  </label>
+                                  <div className="flex flex-wrap gap-2">
+                                    <button type="submit" className="btn-primary !px-4 !py-2 text-sm">Apply leave</button>
+                                    <button type="button" className="btn-secondary !px-4 !py-2 text-sm" onClick={() => setRequestTypes({ ...requestTypes, [r.id]: '' })}>Back</button>
+                                  </div>
+                                </>
+                              )}
                             </form>
                           )}
 

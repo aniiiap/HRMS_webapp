@@ -138,12 +138,46 @@ class AttendanceViewSet(viewsets.ModelViewSet):
             used_map[key] = used_map.get(key, 0) + 1
         return used_map
 
+    def _build_leaves_map(self, items):
+        if not items:
+            return {}
+        emp_ids = {obj.employee_id for obj in items}
+        dates = [obj.date for obj in items]
+        min_date = min(dates)
+        max_date = max(dates)
+        from leave_management.models import LeaveRequest, LeaveStatus
+        from leave_management.leave_rules import resolve_leave_rule
+        leaves = LeaveRequest.objects.filter(
+            employee_id__in=emp_ids,
+            status__in=[LeaveStatus.APPROVED, LeaveStatus.PENDING],
+            start_date__lte=max_date,
+            end_date__gte=min_date,
+        ).select_related("employee")
+
+        leaves_map = {}
+        sorted_leaves = sorted(leaves, key=lambda l: 1 if l.status == LeaveStatus.APPROVED else 0)
+        for req in sorted_leaves:
+            rule = resolve_leave_rule(req.employee, req.leave_type)
+            name = rule.name if rule else req.leave_type.replace("_", " ").title()
+            cur = max(req.start_date, min_date)
+            lim = min(req.end_date, max_date)
+            while cur <= lim:
+                leaves_map[(req.employee_id, cur)] = {
+                    "status": req.status,
+                    "leave_type": req.leave_type,
+                    "name": name,
+                    "half_day": getattr(req, "half_day", "none"),
+                }
+                cur += timedelta(days=1)
+        return leaves_map
+
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
         page = self.paginate_queryset(queryset)
         items = list(page) if page is not None else list(queryset)
         ctx = self.get_serializer_context()
         ctx["monthly_used_map"] = self._build_monthly_used_map(items)
+        ctx["leaves_map"] = self._build_leaves_map(items)
         serializer = self.get_serializer(items, many=True, context=ctx)
         if page is not None:
             return self.get_paginated_response(serializer.data)

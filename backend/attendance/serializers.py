@@ -91,6 +91,9 @@ class AttendanceSerializer(serializers.ModelSerializer):
     anomaly_limit_reached = serializers.SerializerMethodField()
     anomaly_limit_max = serializers.SerializerMethodField()
     anomaly_deduct_half_day = serializers.SerializerMethodField()
+    leave_status = serializers.SerializerMethodField()
+    leave_type = serializers.SerializerMethodField()
+    leave_type_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Attendance
@@ -119,6 +122,9 @@ class AttendanceSerializer(serializers.ModelSerializer):
             "anomaly_limit_reached",
             "anomaly_limit_max",
             "anomaly_deduct_half_day",
+            "leave_status",
+            "leave_type",
+            "leave_type_name",
         )
         read_only_fields = (
             "id",
@@ -140,6 +146,9 @@ class AttendanceSerializer(serializers.ModelSerializer):
             "anomaly_limit_reached",
             "anomaly_limit_max",
             "anomaly_deduct_half_day",
+            "leave_status",
+            "leave_type",
+            "leave_type_name",
         )
 
     def validate(self, attrs):
@@ -181,6 +190,40 @@ class AttendanceSerializer(serializers.ModelSerializer):
         hours = seconds // 3600
         minutes = (seconds % 3600) // 60
         return f"{hours:02d}:{minutes:02d}"
+
+    def _leave_record(self, obj):
+        leaves_map = self.context.get("leaves_map")
+        if leaves_map is not None:
+            return leaves_map.get((obj.employee_id, obj.date))
+
+        from leave_management.models import LeaveRequest, LeaveStatus
+        from leave_management.leave_rules import resolve_leave_rule
+        leave = LeaveRequest.objects.filter(
+            employee=obj.employee,
+            status__in=[LeaveStatus.APPROVED, LeaveStatus.PENDING],
+            start_date__lte=obj.date,
+            end_date__gte=obj.date,
+        ).order_by("-status").first()
+        if not leave:
+            return None
+        rule = resolve_leave_rule(obj.employee, leave.leave_type)
+        return {
+            "status": leave.status,
+            "leave_type": leave.leave_type,
+            "name": rule.name if rule else leave.leave_type.replace("_", " ").title(),
+        }
+
+    def get_leave_status(self, obj):
+        rec = self._leave_record(obj)
+        return rec["status"] if rec else None
+
+    def get_leave_type(self, obj):
+        rec = self._leave_record(obj)
+        return rec["leave_type"] if rec else None
+
+    def get_leave_type_name(self, obj):
+        rec = self._leave_record(obj)
+        return rec["name"] if rec else None
 
     def _all_corrections(self, obj):
         return list(obj.correction_requests.all())
