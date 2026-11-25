@@ -92,7 +92,7 @@ export default function ProductsPage() {
     <div className="bg-white dark:bg-slate-900">
       
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 pt-24 pb-24 lg:pt-32 lg:pb-32">
+      <div className="relative overflow-hidden bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 pt-28 sm:pt-32 lg:pt-36 pb-20 lg:pb-28">
         
         {/* Soft Pastel Mesh Background */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">

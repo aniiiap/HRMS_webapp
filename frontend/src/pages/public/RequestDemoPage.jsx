@@ -62,7 +62,7 @@ export default function RequestDemoPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-slate-50 dark:bg-slate-900 overflow-hidden pt-24 pb-20">
+    <div className="relative min-h-screen bg-slate-50 dark:bg-slate-900 overflow-hidden pt-28 sm:pt-32 lg:pt-36 pb-20">
       {/* Decorative Background Orbs */}
       <div className="absolute top-20 left-0 w-[500px] h-[500px] bg-brand-500/10 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none" />

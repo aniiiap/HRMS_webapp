@@ -77,11 +77,11 @@ export default function PricingPage() {
   return (
     <div className="relative min-h-screen bg-slate-50 dark:bg-slate-950 overflow-hidden font-sans pb-24">
       {/* Background Mesh Gradient */}
-      <div className="absolute top-0 left-0 right-0 h-[600px] bg-gradient-to-b from-brand-50 via-white to-transparent dark:from-brand-950/30 dark:via-slate-950 dark:to-transparent pointer-events-none" />
+      <div className="absolute top-0 left-0 right-0 h-[750px] bg-gradient-to-b from-brand-50 via-white to-transparent dark:from-brand-950/30 dark:via-slate-950 dark:to-transparent pointer-events-none" />
       <div className="absolute top-[-20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-brand-400/10 blur-[120px] pointer-events-none" />
       <div className="absolute top-[10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-400/10 blur-[100px] pointer-events-none" />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 sm:pt-32 lg:pt-36">
         <div className="text-center max-w-3xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-sm font-semibold mb-6">
             <Sparkles className="h-4 w-4" />

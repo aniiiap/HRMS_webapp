@@ -44,7 +44,7 @@ export default function AboutPage() {
 
   return (
     <div className="bg-white dark:bg-slate-950">
-      <div className="py-20 bg-gradient-to-br from-teal-50 via-emerald-50 to-teal-100 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/80">
+      <div className="pt-28 sm:pt-32 lg:pt-36 pb-20 bg-gradient-to-br from-teal-50 via-emerald-50 to-teal-100 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto mb-24">

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Globe, Menu, X, ArrowRight, Twitter, Linkedin, Github, ChevronDown } from 'lucide-react';
+import { 
+  Globe, Menu, X, ArrowRight, Twitter, Linkedin, Github, ChevronDown,
+  Users, Calendar, Clock, TrendingUp, DollarSign, ShieldCheck, FileText, Smartphone
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 function MobileNavItem({ link }) {
@@ -10,7 +13,7 @@ function MobileNavItem({ link }) {
       <div className="flex items-center justify-between">
         <Link
           to={link.path}
-          className="text-base font-medium text-slate-800 dark:text-slate-200 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex-1"
+          className="text-base font-semibold text-slate-800 dark:text-slate-200 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex-1"
         >
           {link.name}
         </Link>
@@ -48,7 +51,7 @@ export default function PublicLayout() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      setIsScrolled(window.scrollY > 15);
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
@@ -81,19 +84,22 @@ export default function PublicLayout() {
     { name: 'Contact', path: '/contact' },
   ];
 
+  const isLanding = location.pathname === '/';
+  const isTransparentLanding = isLanding && !isScrolled;
+
   return (
     <div className="min-h-screen flex flex-col font-sans text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900 selection:bg-brand-500 selection:text-white">
-      {/* Navbar */}
+      {/* Header Navigation */}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent ${
-          isScrolled 
-            ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-md py-3' 
-            : 'bg-transparent py-5'
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          isTransparentLanding
+            ? 'bg-slate-950/20 backdrop-blur-md border-b border-white/10 py-3.5 sm:py-4 shadow-sm'
+            : 'bg-white/95 dark:bg-[#071321]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] py-3'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
-            {/* Logo */}
+            {/* Logo - Crisp Full Color with no blur or glow */}
             <Link 
               to="/" 
               onClick={(e) => {
@@ -102,101 +108,219 @@ export default function PublicLayout() {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              className="flex items-center group"
+              className="flex items-center gap-2 group shrink-0"
             >
-              <img src="/Sw%20logo/globalworkspherelogo.png" alt="GlobalWorkSphere" className="h-14 sm:h-20 w-auto object-contain group-hover:scale-105 transition-transform -ml-4 sm:-ml-6 lg:-ml-8" />
+              <img 
+                src="/Sw%20logo/globalworkspherelogo.png" 
+                alt="GlobalWorkSphere" 
+                className="h-8 sm:h-9 lg:h-10 w-auto object-contain transition-all group-hover:scale-[1.02]"
+              />
             </Link>
 
-            {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-8">
-              {navLinks.map((link) => {
+            {/* Desktop Navigation */}
+            <nav className="hidden md:flex items-center gap-1.5 lg:gap-2">
+              {/* Products Mega-Menu Link */}
+              <div className="relative group py-2">
+                <Link
+                  to="/products"
+                  className={`text-[13px] lg:text-sm font-semibold px-3.5 py-1.5 rounded-full transition-all flex items-center gap-1.5 ${
+                    isTransparentLanding
+                      ? 'text-white/90 hover:text-white hover:bg-white/10'
+                      : (location.pathname.startsWith('/products')
+                          ? 'text-brand-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/50 font-bold'
+                          : 'text-slate-700 hover:text-brand-600 hover:bg-slate-100/80 dark:text-slate-200 dark:hover:text-blue-400 dark:hover:bg-slate-800/60')
+                  }`}
+                >
+                  <span>Products</span>
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-180 ${
+                    isTransparentLanding ? 'text-white/80 group-hover:text-white' : 'text-slate-400 group-hover:text-brand-600 dark:group-hover:text-blue-400'
+                  }`} />
+                </Link>
+
+                {/* Mega-Menu Dropdown */}
+                <div className="absolute top-full left-1/2 -translate-x-1/3 pt-2 w-[590px] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl p-5 overflow-hidden">
+                    <div className="grid grid-cols-2 gap-4">
+                      {/* Column 1: Core Human Capital */}
+                      <div>
+                        <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2 px-2.5">
+                          Workforce & Core HR
+                        </div>
+                        <div className="space-y-0.5">
+                          {[
+                            { name: 'Core HR Database', path: '/products/core-hr-database', desc: 'Central employee records & org trees', icon: Users },
+                            { name: 'Time & Attendance', path: '/products/attendance', desc: 'Geofenced clock-in & shift rosters', icon: Calendar },
+                            { name: 'Leave Management', path: '/products/leave-management', desc: 'Dynamic quotas & approval routing', icon: Clock },
+                            { name: 'Performance & Growth', path: '/products/performance-growth', desc: 'Reviews, OKRs & career paths', icon: TrendingUp }
+                          ].map((item) => (
+                            <Link
+                              key={item.name}
+                              to={item.path}
+                              className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/80 group/item transition-colors"
+                            >
+                              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-brand-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5 group-hover/item:bg-brand-600 group-hover/item:text-white transition-colors">
+                                <item.icon className="w-3.5 h-3.5" />
+                              </div>
+                              <div>
+                                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover/item:text-brand-600 dark:group-hover/item:text-blue-400 transition-colors">
+                                  {item.name}
+                                </div>
+                                <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                                  {item.desc}
+                                </div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Column 2: Payroll & Operations */}
+                      <div>
+                        <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2 px-2.5">
+                          Payroll & Operations
+                        </div>
+                        <div className="space-y-0.5">
+                          {[
+                            { name: 'Payroll Management', path: '/products/payroll-management', desc: '1-click batch payroll & tax slips', icon: DollarSign },
+                            { name: 'Statutory Compliance', path: '/products/statutory-compliance', desc: 'PF, ESI, TDS & audit security', icon: ShieldCheck },
+                            { name: 'Expense Management', path: '/products/expense-management', desc: 'Receipt scans & reimbursement', icon: FileText },
+                            { name: 'Employee Self-Service', path: '/products/employee-self-service', desc: 'Modern web & mobile portal', icon: Smartphone }
+                          ].map((item) => (
+                            <Link
+                              key={item.name}
+                              to={item.path}
+                              className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/80 group/item transition-colors"
+                            >
+                              <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-brand-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5 group-hover/item:bg-brand-600 group-hover/item:text-white transition-colors">
+                                <item.icon className="w-3.5 h-3.5" />
+                              </div>
+                              <div>
+                                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover/item:text-brand-600 dark:group-hover/item:text-blue-400 transition-colors">
+                                  {item.name}
+                                </div>
+                                <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                                  {item.desc}
+                                </div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Mega-menu footer strip */}
+                    <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between px-2 text-xs">
+                      <span className="font-semibold text-slate-500 dark:text-slate-400">All modules unified on single data core</span>
+                      <Link to="/products" className="font-bold text-brand-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                        <span>Explore all features</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Direct Nav Links */}
+              {[
+                { name: 'Pricing', path: '/pricing' },
+                { name: 'About Us', path: '/about' },
+                { name: 'Contact', path: '/contact' }
+              ].map((link) => {
                 const isActive = location.pathname === link.path;
                 return (
-                  <div key={link.name} className="relative group py-4">
-                    <Link
-                      to={link.path}
-                      className={`text-sm font-medium transition-colors ${
-                        isActive 
-                          ? 'text-brand-600 dark:text-brand-400 border-b-2 border-brand-600 dark:border-brand-400 pb-1' 
-                          : 'text-slate-600 hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-400'
-                      }`}
-                    >
-                      {link.name}
-                      {link.dropdown && <ChevronDown className="inline-block w-4 h-4 ml-1 opacity-60" />}
-                    </Link>
-                    
-                    {link.dropdown && (
-                      <div className="absolute top-full left-0 mt-0 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                        {link.dropdown.map(item => (
-                          <Link 
-                            key={item.name} 
-                            to={item.path}
-                            className="block px-5 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 hover:underline hover:underline-offset-4 transition-all"
-                          >
-                            {item.name}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <Link
+                    key={link.name}
+                    to={link.path}
+                    className={`text-[13px] lg:text-sm font-semibold px-3.5 py-1.5 rounded-full transition-all ${
+                      isTransparentLanding
+                        ? (isActive ? 'text-white bg-white/20 font-bold' : 'text-white/90 hover:text-white hover:bg-white/10')
+                        : (isActive
+                            ? 'text-brand-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/50 font-bold'
+                            : 'text-slate-700 hover:text-brand-600 hover:bg-slate-100/80 dark:text-slate-200 dark:hover:text-blue-400 dark:hover:bg-slate-800/60')
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
                 );
               })}
             </nav>
 
-            {/* Desktop CTA */}
-            <div className="hidden md:flex items-center gap-4">
+            {/* Desktop Right Actions */}
+            <div className="hidden md:flex items-center gap-3">
               {user ? (
                 <Link
                   to={user.is_superuser && !user.organization_id ? '/platform' : '/dashboard'}
-                  className="text-sm font-medium text-slate-600 hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-400 hover:underline hover:underline-offset-4 transition-all"
+                  className={`text-[13px] lg:text-sm font-semibold px-3.5 py-1.5 rounded-full transition-all ${
+                    isTransparentLanding
+                      ? 'text-white/90 hover:text-white hover:bg-white/10'
+                      : 'text-slate-700 hover:text-brand-600 dark:text-slate-200 dark:hover:text-blue-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60'
+                  }`}
                 >
                   Dashboard
                 </Link>
               ) : (
                 <Link
                   to="/login"
-                  className="text-sm font-medium text-slate-600 hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-400 hover:underline hover:underline-offset-4 transition-all"
+                  className={`text-[13px] lg:text-sm font-semibold px-3.5 py-1.5 rounded-full transition-all ${
+                    isTransparentLanding
+                      ? 'text-white/90 hover:text-white hover:bg-white/10'
+                      : 'text-slate-700 hover:text-brand-600 dark:text-slate-200 dark:hover:text-blue-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60'
+                  }`}
                 >
                   Sign in
                 </Link>
               )}
+
+              <div className={`h-4 w-px ${isTransparentLanding ? 'bg-white/25' : 'bg-slate-200 dark:bg-slate-800'}`} />
+
               <Link
                 to="/demo"
-                className="text-sm font-medium bg-brand-600 text-white px-5 py-2.5 rounded-full hover:bg-brand-700 hover:shadow-lg hover:shadow-brand-500/25 transition-all flex items-center gap-2"
+                className={`inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all group shrink-0 ${
+                  isTransparentLanding
+                    ? 'bg-white hover:bg-slate-100 text-slate-900 shadow-white/10'
+                    : 'bg-[#0875e1] hover:bg-[#0663c0] text-white shadow-blue-500/20 hover:shadow-blue-500/30'
+                }`}
               >
-                Request a Demo
-                <ArrowRight className="h-4 w-4" />
+                <span>Request a Demo</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
 
-            <div className="flex items-center gap-3 md:hidden">
+            {/* Mobile menu toggle */}
+            <div className="flex items-center gap-2 md:hidden">
               {user ? (
                 <Link
                   to={user.is_superuser && !user.organization_id ? '/platform' : '/dashboard'}
-                  className="text-sm font-semibold text-brand-600 dark:text-brand-400"
+                  className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${
+                    isTransparentLanding ? 'bg-white/20 text-white' : 'text-brand-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60'
+                  }`}
                 >
                   Dashboard
                 </Link>
               ) : (
                 <Link
                   to="/login"
-                  className="text-sm font-semibold text-brand-600 dark:text-brand-400"
+                  className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${
+                    isTransparentLanding ? 'text-white hover:bg-white/10' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
                 >
                   Sign in
                 </Link>
               )}
-              {/* Mobile Menu Button */}
               <button
-                className="p-1 text-slate-600 dark:text-slate-300"
+                className={`p-2 rounded-lg transition-colors ${
+                  isTransparentLanding ? 'text-white hover:bg-white/10' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label="Toggle Navigation"
               >
-                {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
             </div>
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile Menu Dropdown */}
         {mobileMenuOpen && (
           <div className="md:hidden absolute top-full left-0 right-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xl p-4 flex flex-col gap-4">
             {navLinks.map((link) => (
@@ -220,7 +344,7 @@ export default function PublicLayout() {
             )}
             <Link
               to="/demo"
-              className="text-center text-base font-medium bg-brand-600 text-white p-3 rounded-xl hover:bg-brand-700 transition-colors mt-2"
+              className="text-center text-base font-bold bg-[#0875e1] hover:bg-[#0663c0] text-white p-3 rounded-full shadow-md transition-colors mt-2"
             >
               Request a Demo
             </Link>
@@ -229,7 +353,7 @@ export default function PublicLayout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 pt-24">
+      <main className="flex-1">
         <Outlet />
       </main>
 
@@ -240,7 +364,7 @@ export default function PublicLayout() {
             
             <div className="md:col-span-5 lg:col-span-4">
               <Link to="/" className="flex items-center mb-6">
-                <img src="/Sw%20logo/globalworkspherelogo.png" alt="GlobalWorkSphere" className="h-16 sm:h-24 w-auto object-contain -ml-4 sm:-ml-6 lg:-ml-8" />
+                <img src="/Sw%20logo/globalworkspherelogo.png" alt="GlobalWorkSphere" className="h-14 sm:h-16 w-auto object-contain" />
               </Link>
               <p className="text-base leading-relaxed mb-6 max-w-sm">
                 The premium multi-tenant HRMS solution designed for modern enterprises. Simplify payroll, attendance, and leave management effortlessly.
