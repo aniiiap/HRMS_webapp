@@ -64,6 +64,12 @@ class Organization(models.Model):
         default=False,
         help_text="When enabled, automatically deletes activity history logs older than the current month.",
     )
+    allowed_pages = models.JSONField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text="Custom list of enabled page keys for enterprise/custom plans. Null means all pages are enabled.",
+    )
     
     class Meta:
         ordering = ["name"]

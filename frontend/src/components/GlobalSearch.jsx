@@ -2,6 +2,7 @@ import { Search, User } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { isPageAllowed } from '../constants/pages'
 import { useAuth } from '../context/AuthContext'
 
 const QUICK_LINKS = [
@@ -30,7 +31,7 @@ export default function GlobalSearch() {
   const wrapRef = useRef(null)
   const inputRef = useRef(null)
 
-  const canSearchEmployees = ['admin', 'hr', 'manager'].includes(user?.role)
+  const canSearchEmployees = ['admin', 'hr', 'manager'].includes(user?.role) && isPageAllowed(user, 'employees')
 
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -43,9 +44,10 @@ export default function GlobalSearch() {
     if (q.length < 2) return []
     return QUICK_LINKS.filter(
       (link) =>
-        link.label.toLowerCase().includes(q) || link.keywords.some((kw) => kw.includes(q) || q.includes(kw)),
+        isPageAllowed(user, link.id) &&
+        (link.label.toLowerCase().includes(q) || link.keywords.some((kw) => kw.includes(q) || q.includes(kw))),
     ).slice(0, 3)
-  }, [query])
+  }, [query, user])
 
   const results = useMemo(() => {
     const items = []

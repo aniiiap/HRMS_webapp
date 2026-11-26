@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from accounts.models import UserRole
 
-from .models import Employee, EmployeeDocument, OfficeLocationSettings, Organization, ShiftTemplate
+from .models import Employee, EmployeeDocument, OfficeLocationSettings, Organization, OrganizationPlan, ShiftTemplate
 from .utils import next_employee_code
 
 User = get_user_model()
@@ -38,8 +38,31 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "profile_self_service_enabled",
             "attendance_anomaly_backdate_days",
             "auto_delete_old_audit_logs",
+            "allowed_pages",
         )
         read_only_fields = ("id", "created_at")
+
+    def validate_allowed_pages(self, value):
+        if value is None:
+            return None
+        if not isinstance(value, list):
+            raise serializers.ValidationError("allowed_pages must be a list of page keys or null.")
+        cleaned = []
+        seen = set()
+        for item in value:
+            if not isinstance(item, str) or not item.strip():
+                raise serializers.ValidationError("Each page key in allowed_pages must be a non-empty string.")
+            key = item.strip()
+            if key not in seen:
+                seen.add(key)
+                cleaned.append(key)
+        return cleaned
+
+    def validate(self, attrs):
+        plan = attrs.get("plan", getattr(self.instance, "plan", None))
+        if plan != OrganizationPlan.ENTERPRISE:
+            attrs["allowed_pages"] = None
+        return super().validate(attrs)
 
     def create(self, validated_data):
         name = validated_data.get("name") or "organization"

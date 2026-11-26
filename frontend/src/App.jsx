@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import RoleRoute from './components/RoleRoute'
+import PageRoute from './components/PageRoute'
 import RoutePageFallback from './components/RoutePageFallback'
 import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
@@ -155,86 +156,120 @@ export default function App() {
         </Route>
         <Route element={<CompanyRoute />}>
           <Route element={<Layout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route element={<PageRoute pageKey="dashboard" />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+          </Route>
           <Route element={<RoleRoute allowedRoles={['admin', 'hr']} />}>
-            <Route path="/employees" element={<EmployeesPage />} />
-            <Route path="/letters" element={<LetterTemplates />} />
-            <Route path="/letters/issue" element={<IssueLetterPage />} />
-            <Route path="/letters/generated" element={<GeneratedDocumentsPage />} />
-            <Route path="/letters/generated/:employeeId" element={<GeneratedDocumentGroupPage />} />
-            <Route path="/letters/:id" element={<LetterEditor />} />
+            <Route element={<PageRoute pageKey="employees" />}>
+              <Route path="/employees" element={<EmployeesPage />} />
+            </Route>
+            <Route element={<PageRoute pageKey="letters" />}>
+              <Route path="/letters" element={<LetterTemplates />} />
+              <Route path="/letters/issue" element={<IssueLetterPage />} />
+              <Route path="/letters/generated" element={<GeneratedDocumentsPage />} />
+              <Route path="/letters/generated/:employeeId" element={<GeneratedDocumentGroupPage />} />
+              <Route path="/letters/:id" element={<LetterEditor />} />
+            </Route>
           </Route>
           
-          <Route
-            path="/employees/:id"
-            element={
-              <Suspense fallback={<RoutePageFallback />}>
-                <EmployeeProfilePage />
-              </Suspense>
-            }
-          />
-          
-          <Route path="/attendance" element={<AttendancePage />} />
-          <Route element={<RoleRoute allowedRoles={['admin', 'hr', 'employee']} />}>
+          <Route element={<PageRoute pageKey="employees" />}>
             <Route
-              path="/announcements"
+              path="/employees/:id"
               element={
                 <Suspense fallback={<RoutePageFallback />}>
-                  <AnnouncementsPage />
+                  <EmployeeProfilePage />
                 </Suspense>
               }
             />
           </Route>
-          <Route element={<RoleRoute allowedRoles={['admin', 'hr', 'employee', 'manager']} />}>
-            <Route path="/payroll" element={<PayrollPage />} />
+          
+          <Route element={<PageRoute pageKey="attendance" />}>
+            <Route path="/attendance" element={<AttendancePage />} />
           </Route>
-          <Route path="/leaves" element={<LeavesPage />} />
-          <Route path="/holidays" element={<HolidayCalendar />} />
+          <Route element={<RoleRoute allowedRoles={['admin', 'hr', 'employee']} />}>
+            <Route element={<PageRoute pageKey="announcements" />}>
+              <Route
+                path="/announcements"
+                element={
+                  <Suspense fallback={<RoutePageFallback />}>
+                    <AnnouncementsPage />
+                  </Suspense>
+                }
+              />
+            </Route>
+          </Route>
+          <Route element={<RoleRoute allowedRoles={['admin', 'hr', 'employee', 'manager']} />}>
+            <Route element={<PageRoute pageKey="payroll" />}>
+              <Route path="/payroll" element={<PayrollPage />} />
+            </Route>
+          </Route>
+          <Route element={<PageRoute pageKey="leaves" />}>
+            <Route path="/leaves" element={<LeavesPage />} />
+          </Route>
+          <Route element={<PageRoute pageKey="holidays" />}>
+            <Route path="/holidays" element={<HolidayCalendar />} />
+          </Route>
           
           {/* Expenses */}
           <Route element={<RoleRoute allowedRoles={['admin', 'hr', 'employee', 'manager']} />}>
-            <Route path="/expenses" element={<Suspense fallback={<RoutePageFallback />}><ExpensesPage /></Suspense>} />
-            <Route path="/resignation" element={<Suspense fallback={<RoutePageFallback />}><ResignationPage /></Suspense>} />
+            <Route element={<PageRoute pageKey="expenses" />}>
+              <Route path="/expenses" element={<Suspense fallback={<RoutePageFallback />}><ExpensesPage /></Suspense>} />
+            </Route>
+            <Route element={<PageRoute pageKey="resignation" />}>
+              <Route path="/resignation" element={<Suspense fallback={<RoutePageFallback />}><ResignationPage /></Suspense>} />
+            </Route>
           </Route>
           
           <Route element={<RoleRoute allowedRoles={['admin', 'hr']} />}>
-            <Route path="/expenses/approvals" element={
-              <Suspense fallback={<RoutePageFallback />}>
-                <AdminExpensesPage />
-              </Suspense>
-            } />
-            <Route path="/reports" element={<ReportsPage />} />
+            <Route element={<PageRoute pageKey="expenses-approvals" />}>
+              <Route path="/expenses/approvals" element={
+                <Suspense fallback={<RoutePageFallback />}>
+                  <AdminExpensesPage />
+                </Suspense>
+              } />
+            </Route>
+            <Route element={<PageRoute pageKey="reports" />}>
+              <Route path="/reports" element={<ReportsPage />} />
+            </Route>
             
-            <Route path="/assets" element={
-              <Suspense fallback={<RoutePageFallback />}>
-                <AssetsPage />
-              </Suspense>
-            } />
+            <Route element={<PageRoute pageKey="assets" />}>
+              <Route path="/assets" element={
+                <Suspense fallback={<RoutePageFallback />}>
+                  <AssetsPage />
+                </Suspense>
+              } />
+            </Route>
           </Route>
           <Route element={<RoleRoute allowedRoles={['admin', 'hr']} />}>
-            <Route path="/organizations" element={<OrganizationsPage />} />
+            <Route element={<PageRoute pageKey="organizations" />}>
+              <Route path="/organizations" element={<OrganizationsPage />} />
+            </Route>
           </Route>
-          <Route path="/helpdesk" element={
-            <Suspense fallback={<RoutePageFallback />}>
-              <HelpdeskPage />
-            </Suspense>
-          } />
-          <Route path="/helpdesk/:id" element={
-            <Suspense fallback={<RoutePageFallback />}>
-              <TicketDetailPage />
-            </Suspense>
-          } />
+          <Route element={<PageRoute pageKey="helpdesk" />}>
+            <Route path="/helpdesk" element={
+              <Suspense fallback={<RoutePageFallback />}>
+                <HelpdeskPage />
+              </Suspense>
+            } />
+            <Route path="/helpdesk/:id" element={
+              <Suspense fallback={<RoutePageFallback />}>
+                <TicketDetailPage />
+              </Suspense>
+            } />
+          </Route>
           <Route element={<RoleRoute allowedRoles={['admin', 'hr', 'owner']} />}>
-            <Route path="/platform-support" element={
-              <Suspense fallback={<RoutePageFallback />}>
-                <PlatformHelpdeskPage />
-              </Suspense>
-            } />
-            <Route path="/platform-support/:id" element={
-              <Suspense fallback={<RoutePageFallback />}>
-                <PlatformTicketDetailPage />
-              </Suspense>
-            } />
+            <Route element={<PageRoute pageKey="platform-support" />}>
+              <Route path="/platform-support" element={
+                <Suspense fallback={<RoutePageFallback />}>
+                  <PlatformHelpdeskPage />
+                </Suspense>
+              } />
+              <Route path="/platform-support/:id" element={
+                <Suspense fallback={<RoutePageFallback />}>
+                  <PlatformTicketDetailPage />
+                </Suspense>
+              } />
+            </Route>
           </Route>
           <Route path="/profile" element={<ProfilePage />} />
           </Route>

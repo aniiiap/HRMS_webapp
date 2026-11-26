@@ -27,31 +27,32 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
+import { isPageAllowed } from '../constants/pages'
 import useAnnouncementPopup from '../hooks/useAnnouncementPopup'
 import AnnouncementPopup from './AnnouncementPopup'
 import GlobalSearch from './GlobalSearch'
 import RoutePageFallback from './RoutePageFallback'
 
 const allGeneral = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, iconFx: 'icon-fx-bounce' },
-  { to: '/payroll', label: 'Payroll', employeeLabel: 'Payslips', icon: IndianRupee, iconFx: 'icon-fx-swing' },
-  { to: '/employees', label: 'Employees', icon: Users, iconFx: 'icon-fx-pop' },
-  { to: '/attendance', label: 'Attendance', icon: CalendarDays, iconFx: 'icon-fx-nudge' },
-  { to: '/announcements', label: 'Announcements', icon: Megaphone, iconFx: 'icon-fx-rise' },
-  { to: '/leaves', label: 'Leaves', icon: Briefcase, iconFx: 'icon-fx-tilt' },
-  { to: '/letters', label: 'Document Center', icon: FileText, iconFx: 'icon-fx-tilt' },
+  { pageKey: 'dashboard', to: '/dashboard', label: 'Overview', icon: LayoutDashboard, iconFx: 'icon-fx-bounce' },
+  { pageKey: 'payroll', to: '/payroll', label: 'Payroll', employeeLabel: 'Payslips', icon: IndianRupee, iconFx: 'icon-fx-swing' },
+  { pageKey: 'employees', to: '/employees', label: 'Employees', icon: Users, iconFx: 'icon-fx-pop' },
+  { pageKey: 'attendance', to: '/attendance', label: 'Attendance', icon: CalendarDays, iconFx: 'icon-fx-nudge' },
+  { pageKey: 'announcements', to: '/announcements', label: 'Announcements', icon: Megaphone, iconFx: 'icon-fx-rise' },
+  { pageKey: 'leaves', to: '/leaves', label: 'Leaves', icon: Briefcase, iconFx: 'icon-fx-tilt' },
+  { pageKey: 'letters', to: '/letters', label: 'Document Center', icon: FileText, iconFx: 'icon-fx-tilt' },
 ]
 
 const allMore = [
-  { to: '/holidays', label: 'Holiday Calendar', icon: Calendar, iconFx: 'icon-fx-pop' },
-  { to: '/expenses', label: 'Expenses', icon: Receipt, iconFx: 'icon-fx-rise' },
-  { to: '/resignation', label: 'Resignation', icon: FileText, iconFx: 'icon-fx-rise' },
-  { to: '/helpdesk', label: 'Helpdesk', icon: LifeBuoy, iconFx: 'icon-fx-pop' },
-  { to: '/platform-support', label: 'Platform Support', icon: LifeBuoy, iconFx: 'icon-fx-pop' },
-  { to: '/expenses/approvals', label: 'Expense Approvals', icon: Receipt, iconFx: 'icon-fx-rise' },
-  { to: '/organizations', label: 'Organizations', icon: Building2, iconFx: 'icon-fx-pop' },
-  { to: '/reports', label: 'Reports', icon: FileBarChart2, iconFx: 'icon-fx-rise' },
-  { to: '/assets', label: 'Assets', icon: Laptop, iconFx: 'icon-fx-nudge' },
+  { pageKey: 'holidays', to: '/holidays', label: 'Holiday Calendar', icon: Calendar, iconFx: 'icon-fx-pop' },
+  { pageKey: 'expenses', to: '/expenses', label: 'Expenses', icon: Receipt, iconFx: 'icon-fx-rise' },
+  { pageKey: 'resignation', to: '/resignation', label: 'Resignation', icon: FileText, iconFx: 'icon-fx-rise' },
+  { pageKey: 'helpdesk', to: '/helpdesk', label: 'Helpdesk', icon: LifeBuoy, iconFx: 'icon-fx-pop' },
+  { pageKey: 'platform-support', to: '/platform-support', label: 'Platform Support', icon: LifeBuoy, iconFx: 'icon-fx-pop' },
+  { pageKey: 'expenses-approvals', to: '/expenses/approvals', label: 'Expense Approvals', icon: Receipt, iconFx: 'icon-fx-rise' },
+  { pageKey: 'organizations', to: '/organizations', label: 'Organizations', icon: Building2, iconFx: 'icon-fx-pop' },
+  { pageKey: 'reports', to: '/reports', label: 'Reports', icon: FileBarChart2, iconFx: 'icon-fx-rise' },
+  { pageKey: 'assets', to: '/assets', label: 'Assets', icon: Laptop, iconFx: 'icon-fx-nudge' },
 
 ]
 
@@ -83,6 +84,7 @@ export default function Layout() {
     }
     return item
   }).filter((item) => {
+    if (!isPageAllowed(user, item.pageKey)) return false
     if (item.to === '/employees') return ['admin', 'hr'].includes(user?.role)
     if (item.to === '/letters') return ['admin', 'hr'].includes(user?.role)
     if (item.to === '/announcements') return ['admin', 'hr', 'employee'].includes(user?.role)
@@ -90,6 +92,7 @@ export default function Layout() {
     return true
   })
   const more = allMore.filter((item) => {
+    if (!isPageAllowed(user, item.pageKey)) return false
     if (item.to === '/organizations') return canViewPayrollAdmin && !user?.is_superuser
     if (item.to === '/reports') return canViewReports
     if (item.to === '/expenses/approvals') return ['admin', 'hr'].includes(user?.role)
@@ -164,32 +167,36 @@ export default function Layout() {
       </div>
 
       <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 pb-2">
-        <div>
-          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500">General</p>
-          <div className="space-y-0.5">
-            {general.map((item) => (
-              <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setMobileOpen(false)}>
-                <span className={`inline-flex ${item.iconFx}`}>
-                  <item.icon size={18} strokeWidth={2} />
-                </span>
-                {['employee', 'manager'].includes(user?.role) && item.employeeLabel ? item.employeeLabel : item.label}
-              </NavLink>
-            ))}
+        {general.length > 0 && (
+          <div>
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500">General</p>
+            <div className="space-y-0.5">
+              {general.map((item) => (
+                <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setMobileOpen(false)}>
+                  <span className={`inline-flex ${item.iconFx}`}>
+                    <item.icon size={18} strokeWidth={2} />
+                  </span>
+                  {['employee', 'manager'].includes(user?.role) && item.employeeLabel ? item.employeeLabel : item.label}
+                </NavLink>
+              ))}
+            </div>
           </div>
-        </div>
-        <div>
-          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500">Management</p>
-          <div className="space-y-0.5">
-            {more.map((item) => (
-              <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setMobileOpen(false)}>
-                <span className={`inline-flex ${item.iconFx}`}>
-                  <item.icon size={18} strokeWidth={2} />
-                </span>
-                {['employee', 'manager'].includes(user?.role) && item.employeeLabel ? item.employeeLabel : item.label}
-              </NavLink>
-            ))}
+        )}
+        {more.length > 0 && (
+          <div>
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500">Management</p>
+            <div className="space-y-0.5">
+              {more.map((item) => (
+                <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setMobileOpen(false)}>
+                  <span className={`inline-flex ${item.iconFx}`}>
+                    <item.icon size={18} strokeWidth={2} />
+                  </span>
+                  {['employee', 'manager'].includes(user?.role) && item.employeeLabel ? item.employeeLabel : item.label}
+                </NavLink>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </nav>
 
       <div className="shrink-0 space-y-2 border-t border-warm-200/80 p-3 dark:border-stone-800">

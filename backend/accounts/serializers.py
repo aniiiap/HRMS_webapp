@@ -7,18 +7,27 @@ from employees.org_scope import user_organization_id
 from .models import AppNotification, CompanyAnnouncement, InviteToken, PasswordResetToken, User, UserRole
 
 
+def _user_organization(user):
+    ep = getattr(user, "employee_profile", None)
+    if ep and ep.organization:
+        return ep.organization
+    return getattr(user, "organization", None)
+
+
+def _organization_allowed_pages(org):
+    if org and org.plan == "enterprise" and org.allowed_pages is not None:
+        return org.allowed_pages
+    return None
+
+
 def _user_payload(user):
     ep = getattr(user, "employee_profile", None)
     profile_img = None
-    backdate_limit = None
-    if ep:
-        if ep.profile_image:
-            profile_img = ep.profile_image.url
-        if ep.organization:
-            backdate_limit = ep.organization.expense_backdate_limit_days
-    elif getattr(user, 'organization', None):
-        backdate_limit = user.organization.expense_backdate_limit_days
-        
+    if ep and ep.profile_image:
+        profile_img = ep.profile_image.url
+    org = _user_organization(user)
+    backdate_limit = org.expense_backdate_limit_days if org else None
+
     return {
         "id": user.id,
         "email": user.email,
@@ -29,6 +38,8 @@ def _user_payload(user):
         "is_superuser": user.is_superuser,
         "employee_id": ep.id if ep else None,
         "organization_id": user_organization_id(user),
+        "organization_plan": org.plan if org else None,
+        "allowed_pages": _organization_allowed_pages(org),
         "profile_image": profile_img,
         "expense_backdate_limit_days": backdate_limit,
         "onboarding_pending": user.onboarding_pending,
@@ -38,6 +49,8 @@ def _user_payload(user):
 class UserSerializer(serializers.ModelSerializer):
     employee_id = serializers.SerializerMethodField()
     organization_id = serializers.SerializerMethodField()
+    organization_plan = serializers.SerializerMethodField()
+    allowed_pages = serializers.SerializerMethodField()
     is_superuser = serializers.BooleanField(read_only=True)
     profile_image = serializers.SerializerMethodField()
     expense_backdate_limit_days = serializers.SerializerMethodField()
@@ -56,11 +69,21 @@ class UserSerializer(serializers.ModelSerializer):
             "date_joined",
             "employee_id",
             "organization_id",
+            "organization_plan",
+            "allowed_pages",
             "profile_image",
             "expense_backdate_limit_days",
             "onboarding_pending",
         )
-        read_only_fields = ("id", "date_joined", "employee_id", "organization_id", "is_superuser")
+        read_only_fields = (
+            "id",
+            "date_joined",
+            "employee_id",
+            "organization_id",
+            "organization_plan",
+            "allowed_pages",
+            "is_superuser",
+        )
 
     def get_employee_id(self, user):
         ep = getattr(user, "employee_profile", None)
@@ -68,6 +91,14 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_organization_id(self, user):
         return user_organization_id(user)
+
+    def get_organization_plan(self, user):
+        org = _user_organization(user)
+        return org.plan if org else None
+
+    def get_allowed_pages(self, user):
+        org = _user_organization(user)
+        return _organization_allowed_pages(org)
 
     def get_profile_image(self, user):
         ep = getattr(user, "employee_profile", None)

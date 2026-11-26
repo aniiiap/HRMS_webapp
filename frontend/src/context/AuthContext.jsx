@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { api, tokenStore } from '../api/client'
+import { getFirstAllowedRoute } from '../constants/pages'
 
 const AuthContext = createContext(null)
 
@@ -40,7 +41,7 @@ export function AuthProvider({ children }) {
   const defaultHome = (u) => {
     if (u?.onboarding_pending && u?.role !== 'admin') return '/complete-profile'
     if (u?.is_superuser && !u?.organization_id) return '/platform'
-    return '/dashboard'
+    return getFirstAllowedRoute(u)
   }
 
   const logout = async () => {

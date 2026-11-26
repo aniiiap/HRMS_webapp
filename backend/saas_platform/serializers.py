@@ -55,7 +55,7 @@ class PlatformOrganizationSerializer(OrganizationSerializer):
         if self.instance is not None:
             for key in ("admin_email", "admin_first_name", "admin_last_name", "send_invite"):
                 attrs.pop(key, None)
-            return attrs
+            return super().validate(attrs)
 
         send_invite = attrs.get("send_invite", True)
         admin_email = (attrs.get("admin_email") or "").strip()
@@ -67,7 +67,7 @@ class PlatformOrganizationSerializer(OrganizationSerializer):
             )
         if invite_email and User.objects.filter(email__iexact=invite_email).exists():
             raise serializers.ValidationError({"admin_email": "A user with this email already exists."})
-        return attrs
+        return super().validate(attrs)
 
     def create(self, validated_data):
         admin_email = (validated_data.pop("admin_email", None) or "").strip()
