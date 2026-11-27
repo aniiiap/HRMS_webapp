@@ -168,7 +168,7 @@ export default function LoginPage() {
         </div>
 
         {/* Middle Showcase: Dynamic Connected Workforce Ecosystem */}
-        <div className="relative z-10 my-auto py-8 max-w-lg w-full flex items-center justify-center">
+        <div className="relative z-10 my-auto py-8 max-w-lg w-full mx-auto self-center flex items-center justify-center">
           
           {/* SVG Animated Connection Lines */}
           <svg className="absolute w-[440px] h-[280px] pointer-events-none overflow-visible" viewBox="0 0 440 280" fill="none">
