@@ -80,6 +80,7 @@ export default function App() {
         <Route path="/pricing" element={<Suspense fallback={<RoutePageFallback />}><PricingPage /></Suspense>} />
         <Route path="/about" element={<Suspense fallback={<RoutePageFallback />}><AboutPage /></Suspense>} />
         <Route path="/demo" element={<Suspense fallback={<RoutePageFallback />}><RequestDemoPage /></Suspense>} />
+        <Route path="/request-demo" element={<Suspense fallback={<RoutePageFallback />}><RequestDemoPage /></Suspense>} />
         <Route path="/contact" element={<Suspense fallback={<RoutePageFallback />}><RequestDemoPage /></Suspense>} />
       </Route>
 

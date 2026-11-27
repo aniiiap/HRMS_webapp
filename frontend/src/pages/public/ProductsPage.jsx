@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ShieldCheck, BarChart3, Users, Clock, Calendar, Mail, FileText, Headphones, Calculator, IndianRupee, CheckCircle2, Send } from 'lucide-react';
+import { ShieldCheck, BarChart3, Users, Clock, Calendar, Mail, FileText, Headphones, Calculator, IndianRupee, CheckCircle2, Send, ArrowRight, Building2, Sparkles, Briefcase, MessageSquare } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 
@@ -91,108 +91,339 @@ export default function ProductsPage() {
   return (
     <div className="bg-white dark:bg-slate-900">
       
-      {/* Hero Section */}
-      <div className="relative overflow-hidden bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 pt-28 sm:pt-32 lg:pt-36 pb-20 lg:pb-28">
+      {/* Hero Section - Recruvo-Style Modern Connected Ecosystem */}
+      <div className="relative overflow-hidden bg-gradient-to-b from-slate-50/90 via-white to-slate-50/60 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 border-b border-slate-200/80 dark:border-slate-800 pt-28 sm:pt-32 lg:pt-36 pb-20 lg:pb-28">
         
-        {/* Soft Pastel Mesh Background */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-pink-300/30 dark:bg-pink-900/20 blur-[120px]"></div>
-          <div className="absolute top-[20%] -right-[10%] w-[40%] h-[60%] rounded-full bg-amber-200/30 dark:bg-amber-900/20 blur-[120px]"></div>
-          <div className="absolute -bottom-[20%] left-[20%] w-[60%] h-[50%] rounded-full bg-blue-300/30 dark:bg-blue-900/20 blur-[120px]"></div>
-        </div>
+        {/* Soft Ambient Radiance & Subtle Grid */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f015_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f015_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#33415515_1px,transparent_1px),linear-gradient(to_bottom,#33415515_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[450px] rounded-full bg-gradient-to-tr from-purple-500/10 via-indigo-500/10 to-blue-500/10 dark:from-purple-500/15 dark:via-indigo-500/15 dark:to-blue-500/15 blur-[120px] pointer-events-none" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-8 items-center">
+          
+          {/* Main Visual Arena with Desktop Connected Network */}
+          <div className="relative lg:min-h-[500px] flex flex-col items-center justify-center text-center">
             
-            {/* Left Column: Text & CTA */}
-            <div className="text-left max-w-2xl">
-              <div className="text-brand-600 dark:text-brand-400 font-bold tracking-wider text-sm uppercase mb-4 animate-fade-up">
-                HR & Payroll Software
-              </div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white leading-tight mb-6 animate-fade-up stagger-1">
-                Everything you need <span className="text-brand-500">in one platform</span>
-              </h1>
-              <p className="text-xl text-slate-600 dark:text-slate-400 mb-8 animate-fade-up stagger-2 leading-relaxed">
-                GlobalWorkSphere eliminates the need for fragmented tools. Compute salaries, sync attendance, and manage your entire workforce — <span className="italic text-brand-600 dark:text-brand-400 font-medium">all from a single, unified dashboard.</span>
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 mb-8 animate-fade-up stagger-3">
-                <Link to="/demo" className="inline-flex items-center justify-center px-8 py-4 text-lg font-semibold rounded-full text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-500/30 transition-all hover:-translate-y-1">
-                  Start Your Free Trial <span className="ml-2">→</span>
-                </Link>
-                <Link to="/demo" className="inline-flex items-center justify-center px-8 py-4 text-lg font-semibold rounded-full text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-brand-300 dark:hover:border-brand-600 transition-all hover:-translate-y-1">
-                  Book a Demo
-                </Link>
-              </div>
+            {/* Desktop SVG Curved Connection Lines with Animated Pulses */}
+            <svg 
+              className="absolute inset-0 w-full h-full pointer-events-none hidden lg:block overflow-visible" 
+              viewBox="0 0 1200 500" 
+              fill="none"
+            >
+              {/* Curve from Central Core to Left Chat Badge */}
+              <motion.path 
+                d="M 600 65 C 500 65, 410 90, 360 115" 
+                stroke="currentColor" 
+                strokeDasharray="6 6" 
+                className="text-slate-300 dark:text-slate-700" 
+                strokeWidth="1.5"
+                animate={!prefersReducedMotion ? { strokeDashoffset: [0, -24] } : {}}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              />
+              {/* Curve from Left Chat Badge to Left Photo Card */}
+              <motion.path 
+                d="M 360 115 C 300 135, 230 150, 160 170" 
+                stroke="currentColor" 
+                strokeDasharray="6 6" 
+                className="text-slate-300 dark:text-slate-700" 
+                strokeWidth="1.5"
+                animate={!prefersReducedMotion ? { strokeDashoffset: [0, -24] } : {}}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              />
+              {/* Curve from Left Photo Card down to Orange Briefcase */}
+              <motion.path 
+                d="M 160 270 C 150 310, 155 350, 180 380" 
+                stroke="currentColor" 
+                strokeDasharray="6 6" 
+                className="text-slate-300 dark:text-slate-700" 
+                strokeWidth="1.5"
+                animate={!prefersReducedMotion ? { strokeDashoffset: [0, -24] } : {}}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              />
+              {/* Curve from Central Core to Right User Badge */}
+              <motion.path 
+                d="M 600 65 C 700 65, 790 90, 840 115" 
+                stroke="currentColor" 
+                strokeDasharray="6 6" 
+                className="text-slate-300 dark:text-slate-700" 
+                strokeWidth="1.5"
+                animate={!prefersReducedMotion ? { strokeDashoffset: [0, -24] } : {}}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              />
+              {/* Curve from Right User Badge to Right Photo Card */}
+              <motion.path 
+                d="M 840 115 C 900 135, 970 150, 1040 170" 
+                stroke="currentColor" 
+                strokeDasharray="6 6" 
+                className="text-slate-300 dark:text-slate-700" 
+                strokeWidth="1.5"
+                animate={!prefersReducedMotion ? { strokeDashoffset: [0, -24] } : {}}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              />
+              {/* Curve from Right Photo Card down to Security Badge */}
+              <motion.path 
+                d="M 1040 270 C 1050 310, 1045 350, 1020 380" 
+                stroke="currentColor" 
+                strokeDasharray="6 6" 
+                className="text-slate-300 dark:text-slate-700" 
+                strokeWidth="1.5"
+                animate={!prefersReducedMotion ? { strokeDashoffset: [0, -24] } : {}}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              />
+            </svg>
 
-              <div className="flex flex-wrap gap-4 text-sm font-medium text-slate-600 dark:text-slate-400 animate-fade-up stagger-4">
-                <div className="flex items-center gap-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm px-4 py-2 rounded-full border border-slate-200/50 dark:border-slate-700/50">
-                  <ShieldCheck className="w-4 h-4 text-emerald-500" /> Automated Tax Filing
-                </div>
-                <div className="flex items-center gap-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm px-4 py-2 rounded-full border border-slate-200/50 dark:border-slate-700/50">
-                  <ShieldCheck className="w-4 h-4 text-emerald-500" /> One-click Bank Payouts
-                </div>
-                <div className="flex items-center gap-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm px-4 py-2 rounded-full border border-slate-200/50 dark:border-slate-700/50">
-                  <ShieldCheck className="w-4 h-4 text-emerald-500" /> 100% Data Security
-                </div>
+            {/* Central Glowing Core Icon with Pulse Animation (Desktop Connected Hub - Hidden on Mobile) */}
+            <motion.div 
+              className="hidden lg:block relative z-20 mb-6 group cursor-pointer"
+              initial={!prefersReducedMotion ? { scale: 0.8, opacity: 0 } : {}}
+              animate={!prefersReducedMotion ? { scale: 1, opacity: 1, y: [0, -6, 0] } : {}}
+              transition={{ 
+                scale: { duration: 0.6, ease: "easeOut" },
+                opacity: { duration: 0.6 },
+                y: { duration: 4, repeat: Infinity, ease: "easeInOut" }
+              }}
+              whileHover={!prefersReducedMotion ? { scale: 1.08 } : {}}
+            >
+              <motion.div 
+                className="absolute -inset-2 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-3xl blur-md opacity-40 group-hover:opacity-75 transition-opacity duration-500"
+                animate={!prefersReducedMotion ? { opacity: [0.35, 0.7, 0.35] } : {}}
+                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+              />
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-indigo-600 via-purple-600 to-blue-600 shadow-xl shadow-indigo-500/30 flex items-center justify-center text-white ring-4 sm:ring-8 ring-white dark:ring-slate-900 transition-transform duration-300">
+                <motion.div
+                  animate={!prefersReducedMotion ? { rotate: [0, 8, -8, 0] } : {}}
+                  transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  <Sparkles className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+                </motion.div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Right Column: Mock Dashboard */}
-            <div className="relative animate-fade-up stagger-2 lg:ml-8">
-              <div 
-                className="relative bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl border border-slate-200/60 dark:border-slate-700/60 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] overflow-hidden"
-                style={{ transform: 'perspective(1000px) rotateY(-5deg) rotateX(2deg)' }}
+            {/* Left Floating Elements (Desktop) with Bobbing Motion */}
+            <motion.div 
+              className="hidden lg:block absolute left-2 xl:left-8 top-12 z-20"
+              initial={!prefersReducedMotion ? { x: -35, opacity: 0 } : {}}
+              animate={!prefersReducedMotion ? { x: 0, opacity: 1, y: [0, -9, 0] } : {}}
+              transition={{ 
+                x: { duration: 0.7, ease: "easeOut" },
+                opacity: { duration: 0.7 },
+                y: { duration: 5, repeat: Infinity, ease: "easeInOut" }
+              }}
+            >
+              {/* Left Photo Card */}
+              <motion.div 
+                className="relative group p-2.5 bg-white dark:bg-slate-800 rounded-2xl shadow-xl shadow-slate-200/70 dark:shadow-slate-950/70 border border-slate-200/90 dark:border-slate-700 -rotate-3 w-48 xl:w-56 text-left cursor-pointer"
+                whileHover={!prefersReducedMotion ? { scale: 1.05, rotate: 0, transition: { duration: 0.3 } } : {}}
               >
-                {/* Browser Top Bar */}
-                <div className="bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200/60 dark:border-slate-700/60 px-4 py-3 flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-rose-400"></div>
-                  <div className="w-3 h-3 rounded-full bg-amber-400"></div>
-                  <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
-                  <div className="mx-auto bg-white dark:bg-slate-900 rounded-md px-4 py-1 text-xs text-slate-500 font-medium border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-2">
-                    <ShieldCheck className="w-3 h-3" /> Run Payroll - Current Cycle
-                  </div>
+                {/* Floating Notification Dot with Pulse */}
+                <div className="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full bg-blue-600 ring-4 ring-white dark:ring-slate-900 shadow-md flex items-center justify-center">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                  <span className="relative w-2 h-2 rounded-full bg-white"></span>
                 </div>
-                {/* Mock UI Content */}
-                <div className="p-6 flex flex-col gap-6">
-                  {/* Top stats row */}
-                  <div className="grid grid-cols-4 gap-4">
-                    <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-xl border border-indigo-100 dark:border-indigo-800/30">
-                      <div className="text-xs text-indigo-600 dark:text-indigo-400 font-bold mb-1">Active Staff</div>
-                      <div className="text-2xl font-black text-slate-800 dark:text-slate-100">1,450</div>
-                    </div>
-                    <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800/30">
-                      <div className="text-xs text-blue-600 dark:text-blue-400 font-bold mb-1">Payroll Total</div>
-                      <div className="text-2xl font-black text-slate-800 dark:text-slate-100">$3.2M</div>
-                    </div>
-                    <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
-                      <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold mb-1">Deductions</div>
-                      <div className="text-2xl font-black text-slate-800 dark:text-slate-100">$640K</div>
-                    </div>
-                    <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-xl border border-amber-100 dark:border-amber-800/30">
-                      <div className="text-xs text-amber-600 dark:text-amber-400 font-bold mb-1">Accuracy</div>
-                      <div className="text-2xl font-black text-slate-800 dark:text-slate-100">100%</div>
-                    </div>
-                  </div>
-                  {/* Chart area mock */}
-                  <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700 p-4 h-48 flex items-end gap-2 px-8">
-                    {[40, 70, 45, 90, 65, 85, 100, 55, 75, 40, 80, 60].map((h, i) => (
-                      <div key={i} className="flex-1 bg-brand-400/80 dark:bg-brand-500/80 rounded-t-sm transition-all hover:bg-brand-500" style={{ height: `${h}%` }}></div>
-                    ))}
-                  </div>
+                <div className="overflow-hidden rounded-xl h-36 xl:h-44 bg-slate-100 dark:bg-slate-700">
+                  <motion.img 
+                    src="/hero-card-2.jpg" 
+                    alt="Workforce Collaboration" 
+                    className="w-full h-full object-cover object-top"
+                    whileHover={!prefersReducedMotion ? { scale: 1.08 } : {}}
+                    transition={{ duration: 0.5 }}
+                  />
                 </div>
-              </div>
+                <div className="pt-2 px-1 flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  <span>Cross-Functional Team</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                    Active
+                  </span>
+                </div>
+              </motion.div>
+            </motion.div>
+
+            {/* Floating Left Nodes with Physics */}
+            <motion.div 
+              className="hidden lg:flex absolute left-[26%] top-12 z-20 w-11 h-11 rounded-2xl bg-emerald-500 text-white items-center justify-center shadow-lg shadow-emerald-500/25 ring-4 ring-white dark:ring-slate-900 cursor-pointer"
+              animate={!prefersReducedMotion ? { y: [0, -7, 0], x: [0, 2, 0] } : {}}
+              transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut" }}
+              whileHover={!prefersReducedMotion ? { scale: 1.25, rotate: 10 } : {}}
+            >
+              <MessageSquare className="w-5 h-5" />
+            </motion.div>
+
+            <motion.div 
+              className="hidden lg:flex absolute left-[10%] top-[340px] z-20 w-11 h-11 rounded-2xl bg-orange-500 text-white items-center justify-center shadow-lg shadow-orange-500/25 ring-4 ring-white dark:ring-slate-900 cursor-pointer"
+              animate={!prefersReducedMotion ? { y: [0, -8, 0] } : {}}
+              transition={{ duration: 4.6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+              whileHover={!prefersReducedMotion ? { scale: 1.25, rotate: 12 } : {}}
+            >
+              <Briefcase className="w-5 h-5" />
+            </motion.div>
+
+            {/* Right Floating Elements (Desktop) with Offset Bobbing */}
+            <motion.div 
+              className="hidden lg:block absolute right-2 xl:right-8 top-12 z-20"
+              initial={!prefersReducedMotion ? { x: 35, opacity: 0 } : {}}
+              animate={!prefersReducedMotion ? { x: 0, opacity: 1, y: [0, 9, 0] } : {}}
+              transition={{ 
+                x: { duration: 0.7, ease: "easeOut", delay: 0.1 },
+                opacity: { duration: 0.7, delay: 0.1 },
+                y: { duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: 0.4 }
+              }}
+            >
+              {/* Right Photo Card - Featuring Pinterest Reference */}
+              <motion.div 
+                className="relative group p-2.5 bg-white dark:bg-slate-800 rounded-2xl shadow-xl shadow-slate-200/70 dark:shadow-slate-950/70 border border-slate-200/90 dark:border-slate-700 rotate-3 w-48 xl:w-56 text-left cursor-pointer"
+                whileHover={!prefersReducedMotion ? { scale: 1.05, rotate: 0, transition: { duration: 0.3 } } : {}}
+              >
+                {/* Floating Notification Dot with Pulse */}
+                <div className="absolute -top-2.5 -right-2.5 w-6 h-6 rounded-full bg-orange-500 ring-4 ring-white dark:ring-slate-900 shadow-md flex items-center justify-center">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
+                  <span className="relative w-2 h-2 rounded-full bg-white"></span>
+                </div>
+                <div className="overflow-hidden rounded-xl h-36 xl:h-44 bg-slate-100 dark:bg-slate-700">
+                  <motion.img 
+                    src="/hero-card-1.jpg" 
+                    alt="Employee Experience" 
+                    className="w-full h-full object-cover object-top"
+                    whileHover={!prefersReducedMotion ? { scale: 1.08 } : {}}
+                    transition={{ duration: 0.5 }}
+                  />
+                </div>
+                <div className="pt-2 px-1 flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  <span>Employee Self-Service</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    100% Synced
+                  </span>
+                </div>
+              </motion.div>
+            </motion.div>
+
+            {/* Floating Right Nodes with Physics */}
+            <motion.div 
+              className="hidden lg:flex absolute right-[26%] top-12 z-20 w-11 h-11 rounded-2xl bg-blue-600 text-white items-center justify-center shadow-lg shadow-blue-500/25 ring-4 ring-white dark:ring-slate-900 cursor-pointer"
+              animate={!prefersReducedMotion ? { y: [0, 7, 0], x: [0, -2, 0] } : {}}
+              transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
+              whileHover={!prefersReducedMotion ? { scale: 1.25, rotate: -10 } : {}}
+            >
+              <Users className="w-5 h-5" />
+            </motion.div>
+
+            <motion.div 
+              className="hidden lg:flex absolute right-[10%] top-[340px] z-20 w-11 h-11 rounded-2xl bg-indigo-600 text-white items-center justify-center shadow-lg shadow-indigo-500/25 ring-4 ring-white dark:ring-slate-900 cursor-pointer"
+              animate={!prefersReducedMotion ? { y: [0, 8, 0] } : {}}
+              transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut", delay: 0.7 }}
+              whileHover={!prefersReducedMotion ? { scale: 1.25, rotate: -12 } : {}}
+            >
+              <ShieldCheck className="w-5 h-5" />
+            </motion.div>
+
+            {/* Center Content: Exact Brand Copy & Clean Action Buttons */}
+            <motion.div 
+              className="relative z-10 max-w-3xl mx-auto px-4"
+              initial={!prefersReducedMotion ? { opacity: 0, y: 25 } : {}}
+              animate={!prefersReducedMotion ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+            >
               
-              {/* Floating decorative elements */}
-              <div className="absolute -bottom-6 -right-6 w-24 h-24 bg-brand-500 rounded-2xl shadow-xl shadow-brand-500/30 rotate-12 flex items-center justify-center animate-float-slow z-20">
-                <BarChart3 className="w-10 h-10 text-white" />
-              </div>
-              <div className="absolute -top-8 -left-8 w-20 h-20 bg-indigo-500 rounded-full shadow-lg shadow-indigo-500/30 flex items-center justify-center animate-float-slower z-20">
-                <Users className="w-8 h-8 text-white" />
-              </div>
-            </div>
+              {/* Eyebrow Tag */}
+              <motion.div 
+                className="text-brand-600 dark:text-brand-400 font-bold tracking-wider text-xs sm:text-sm uppercase mb-4"
+                initial={!prefersReducedMotion ? { opacity: 0, y: 10 } : {}}
+                animate={!prefersReducedMotion ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.5, delay: 0.1 }}
+              >
+                HR & Payroll Software
+              </motion.div>
+
+              {/* Headline */}
+              <motion.h1 
+                className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.12] mb-6"
+                initial={!prefersReducedMotion ? { opacity: 0, y: 15 } : {}}
+                animate={!prefersReducedMotion ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.6, delay: 0.2 }}
+              >
+                Everything you need <span className="text-brand-500">in one platform</span>
+              </motion.h1>
+
+              {/* Subheadline */}
+              <motion.p 
+                className="text-base sm:text-lg lg:text-xl text-slate-600 dark:text-slate-300 mb-8 sm:mb-10 leading-relaxed max-w-2xl mx-auto"
+                initial={!prefersReducedMotion ? { opacity: 0, y: 15 } : {}}
+                animate={!prefersReducedMotion ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.6, delay: 0.3 }}
+              >
+                GlobalWorkSphere eliminates the need for fragmented tools. Compute salaries, sync attendance, and manage your entire workforce — <span className="italic text-brand-600 dark:text-brand-400 font-medium">all from a single, unified dashboard.</span>
+              </motion.p>
+
+              {/* CTA Action Buttons with Micro-Interactions */}
+              <motion.div 
+                className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8"
+                initial={!prefersReducedMotion ? { opacity: 0, y: 15 } : {}}
+                animate={!prefersReducedMotion ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.6, delay: 0.4 }}
+              >
+                <motion.div
+                  whileHover={!prefersReducedMotion ? { scale: 1.04, y: -2 } : {}}
+                  whileTap={!prefersReducedMotion ? { scale: 0.98 } : {}}
+                  transition={{ duration: 0.2 }}
+                >
+                  <Link 
+                    to="/demo" 
+                    className="inline-flex items-center justify-center px-8 py-4 text-base font-bold rounded-full text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-500/30 transition-shadow"
+                  >
+                    Start Your Free Trial <span className="ml-2">→</span>
+                  </Link>
+                </motion.div>
+
+                <motion.div
+                  whileHover={!prefersReducedMotion ? { scale: 1.04, y: -2 } : {}}
+                  whileTap={!prefersReducedMotion ? { scale: 0.98 } : {}}
+                  transition={{ duration: 0.2 }}
+                >
+                  <Link 
+                    to="/demo" 
+                    className="inline-flex items-center justify-center px-8 py-4 text-base font-semibold rounded-full text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-brand-300 dark:hover:border-brand-600 transition-colors shadow-sm"
+                  >
+                    Book a Demo
+                  </Link>
+                </motion.div>
+              </motion.div>
+
+              {/* 3 Feature Verification Badges with Stagger & Hover */}
+              <motion.div 
+                className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400"
+                initial={!prefersReducedMotion ? { opacity: 0, y: 10 } : {}}
+                animate={!prefersReducedMotion ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.6, delay: 0.5 }}
+              >
+                <motion.div 
+                  className="flex items-center gap-2 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700 shadow-sm cursor-default"
+                  whileHover={!prefersReducedMotion ? { scale: 1.05, y: -1 } : {}}
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                  <span>Automated Tax Filing</span>
+                </motion.div>
+
+                <motion.div 
+                  className="flex items-center gap-2 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700 shadow-sm cursor-default"
+                  whileHover={!prefersReducedMotion ? { scale: 1.05, y: -1 } : {}}
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                  <span>One-click Bank Payouts</span>
+                </motion.div>
+
+                <motion.div 
+                  className="flex items-center gap-2 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm px-4 py-2 rounded-full border border-slate-200/80 dark:border-slate-700 shadow-sm cursor-default"
+                  whileHover={!prefersReducedMotion ? { scale: 1.05, y: -1 } : {}}
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                  <span>100% Data Security</span>
+                </motion.div>
+              </motion.div>
+
+            </motion.div>
 
           </div>
+
         </div>
       </div>
 
@@ -425,19 +656,24 @@ export default function ProductsPage() {
           </div>
         </div>
 
-        <div className="bg-amber-50 dark:bg-amber-900/20 rounded-3xl p-10 md:p-16 text-center border border-amber-100 dark:border-amber-800/50 mt-12 flex flex-col md:flex-row items-center justify-between gap-8">
-          <div className="flex items-center gap-6 text-left">
-            <div className="bg-purple-600 rounded-full p-4 shrink-0 shadow-lg shadow-purple-500/30">
-              <ShieldCheck className="h-10 w-10 text-white" />
+        <div className="bg-amber-50 dark:bg-amber-900/20 rounded-2xl sm:rounded-3xl p-6 sm:p-10 md:p-14 border border-amber-100 dark:border-amber-800/50 mt-12 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8 text-center md:text-left overflow-hidden">
+          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 w-full md:w-auto">
+            <div className="bg-purple-600 rounded-2xl sm:rounded-full p-3 sm:p-4 shrink-0 shadow-lg shadow-purple-500/30 flex items-center justify-center">
+              <ShieldCheck className="h-7 w-7 sm:h-9 sm:w-9 text-white" />
             </div>
-            <div>
-              <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">Want to explore GlobalWorkSphere?</h2>
-              <p className="text-lg text-slate-600 dark:text-slate-400">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-1.5 sm:mb-2 break-words">
+                Want to explore GlobalWorkSphere?
+              </h2>
+              <p className="text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-400 leading-relaxed">
                 Experience the platform with no commitments and no upfront cost.
               </p>
             </div>
           </div>
-          <Link to="/demo" className="shrink-0 px-8 py-4 text-lg font-semibold rounded-full text-slate-900 dark:text-white border-2 border-slate-300 dark:border-slate-600 hover:border-brand-600 hover:text-brand-600 dark:hover:border-brand-400 dark:hover:text-brand-400 transition-colors bg-white dark:bg-slate-800">
+          <Link 
+            to="/demo" 
+            className="w-full sm:w-auto shrink-0 px-6 sm:px-8 py-3.5 sm:py-4 text-base sm:text-lg font-semibold rounded-full text-slate-900 dark:text-white border-2 border-slate-300 dark:border-slate-600 hover:border-brand-600 hover:text-brand-600 dark:hover:border-brand-400 dark:hover:text-brand-400 transition-colors bg-white dark:bg-slate-800 text-center shadow-xs"
+          >
             Request a Live Demo
           </Link>
         </div>
