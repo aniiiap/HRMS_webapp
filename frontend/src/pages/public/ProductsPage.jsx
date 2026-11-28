@@ -1,10 +1,9 @@
 import React, { useRef } from 'react';
 import { ShieldCheck, BarChart3, Users, Clock, Calendar, Mail, FileText, Headphones, Calculator, IndianRupee, CheckCircle2, Send, ArrowRight, Building2, Sparkles, Briefcase, MessageSquare } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 
 export default function ProductsPage() {
-  const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const timelineRef = useRef(null);
   const { scrollYProgress } = useScroll({
@@ -16,61 +15,52 @@ export default function ProductsPage() {
 
   const modules = [
     {
-      title: 'Core HR & Employee Directory', link: '/products/core-hr-database',
-      desc: 'Maintain a single source of truth for all employee data. Track personal details, job history, and documents securely.',
-      icon: <Users className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />,
-      color: 'bg-indigo-50 dark:bg-indigo-900/30',
-      iconAnim: { hover: { scale: [1, 1.1, 1] } }
+      title: 'Core HR & Directory',
+      link: '/products/core-hr-database',
+      desc: 'Maintain a single source of truth for employee records, job history, reporting lines, and documents.',
+      icon: Users,
     },
     {
-      title: 'Time & Attendance', link: '/products/attendance',
-      desc: 'Track hours worked with precision. Support for web clock-in, biometric integration, and flexible shift scheduling.',
-      icon: <Clock className="h-6 w-6 text-blue-600 dark:text-blue-400" />,
-      color: 'bg-blue-50 dark:bg-blue-900/30',
-      iconAnim: { hover: { rotate: [0, -15, 15, -5, 0] } }
+      title: 'Time & Attendance',
+      link: '/products/attendance',
+      desc: 'Track hours worked with web clock-in, geofenced check-ins, biometric sync, and shift schedules.',
+      icon: Clock,
     },
     {
-      title: 'Automated Payroll', link: '/products/payroll-management',
-      desc: 'Run payroll in minutes not days. Automatically calculates deductions, taxes, and generates compliant payslips.',
-      icon: <BarChart3 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />,
-      color: 'bg-emerald-50 dark:bg-emerald-900/30',
-      iconAnim: { hover: { y: [0, -4, 0] } }
+      title: 'Automated Payroll',
+      link: '/products/payroll-management',
+      desc: 'Run monthly payroll in minutes with automated tax slabs, statutory deductions, and compliant payslips.',
+      icon: BarChart3,
     },
     {
-      title: 'Leave & Time-off', link: '/products/leave-management',
-      desc: 'Customizable leave policies, automated accruals, and a multi-level approval workflow that managers love.',
-      icon: <Calendar className="h-6 w-6 text-amber-600 dark:text-amber-400" />,
-      color: 'bg-amber-50 dark:bg-amber-900/30',
-      iconAnim: { hover: { rotate: [0, -10, 10, 0] } }
+      title: 'Leave & Time-off',
+      link: '/products/leave-management',
+      desc: 'Configure custom leave policies, automated accruals, holiday calendars, and manager approvals.',
+      icon: Calendar,
     },
     {
-      title: 'Helpdesk & Ticketing', link: '/products/employee-self-service',
-      desc: 'Internal support made easy. Let employees raise HR or IT requests and track them to resolution.',
-      icon: <Headphones className="h-6 w-6 text-rose-600 dark:text-rose-400" />,
-      color: 'bg-rose-50 dark:bg-rose-900/30',
-      iconAnim: { hover: { y: [0, -6, 0, -3, 0] } },
-      isFeatured: true
+      title: 'Helpdesk & Self-Service',
+      link: '/products/employee-self-service',
+      desc: 'Give employees one place to raise HR or IT tickets, track requests, and manage their own profile.',
+      icon: Headphones,
     },
     {
-      title: 'Letter & Document Generation', link: '/products/document-center',
-      desc: 'Create beautiful templates for offer letters, relieving letters, and more, instantly populated with employee data.',
-      icon: <FileText className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />,
-      color: 'bg-cyan-50 dark:bg-cyan-900/30',
-      iconAnim: { hover: { scale: [1, 1.15, 1], opacity: [1, 0.8, 1] } }
+      title: 'Letters & Documents',
+      link: '/products/document-center',
+      desc: 'Generate offer letters, experience letters, and policy documents populated directly from employee data.',
+      icon: FileText,
     },
     {
-      title: 'Enterprise Security', link: '/products/statutory-compliance',
-      desc: 'Multi-tenant architecture ensuring complete data isolation, role-based access control, and comprehensive audit trails.',
-      icon: <ShieldCheck className="h-6 w-6 text-purple-600 dark:text-purple-400" />,
-      color: 'bg-purple-50 dark:bg-purple-900/30',
-      iconAnim: { hover: { scale: [1, 1.1, 1] } }
+      title: 'Compliance & Security',
+      link: '/products/statutory-compliance',
+      desc: 'Multi-tenant data isolation, role-scoped permissions, and complete audit trails for every change.',
+      icon: ShieldCheck,
     },
     {
-      title: 'Automated Communications', link: '/products/performance-growth',
-      desc: 'Built-in email notifications for approvals, announcements, and payroll updates to keep everyone in the loop.',
-      icon: <Mail className="h-6 w-6 text-orange-600 dark:text-orange-400" />,
-      color: 'bg-orange-50 dark:bg-orange-900/30',
-      iconAnim: { hover: { x: [0, 5, 0], y: [0, -5, 0] } }
+      title: 'Performance & Updates',
+      link: '/products/performance-growth',
+      desc: 'Keep teams aligned with automated approval alerts, company announcements, and review cycles.',
+      icon: Mail,
     },
   ];
 
@@ -427,62 +417,59 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* Cards Section */}
-      <div className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
+      {/* Platform Modules Suite (Balanced 4x2 Matrix) */}
+      <div className="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 sm:mb-12">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400 mb-2">
+              Platform Suite
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Eight connected modules, one employee record.
+            </h2>
+          </div>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-md">
+            Select any module below to inspect how it connects attendance, payroll, and compliance.
+          </p>
+        </div>
+
         <motion.div 
-          className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200/90 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs mb-20"
           variants={!prefersReducedMotion ? gridVariants : {}}
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, margin: "-50px" }}
         >
-          {modules.map((m, i) => (
-            <motion.div 
-              key={i} 
-              variants={!prefersReducedMotion ? cardVariants : {}}
-              whileHover={!prefersReducedMotion ? "hover" : {}}
-              onClick={() => m.link ? navigate(m.link) : null}
-              className="group relative p-8 rounded-[2rem] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-300 dark:hover:border-brand-700 transition-colors overflow-hidden cursor-pointer"
-            >
-              {/* Card Hover Lift & Shadow */}
-              <motion.div 
-                className="absolute inset-0 bg-white dark:bg-slate-800 rounded-[2rem] shadow-sm pointer-events-none"
-                variants={{
-                  hover: { 
-                    y: -4, 
-                    boxShadow: "0 20px 40px -10px rgba(15, 122, 108, 0.15)",
-                    transition: { duration: 0.3 }
-                  }
-                }}
-              />
-
-              {/* Glow reveal on hover */}
-              <div className="absolute inset-0 bg-gradient-to-br from-brand-50/50 via-transparent to-transparent dark:from-brand-900/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none rounded-[2rem]"></div>
-              
-              {/* Featured Indicator */}
-              {m.isFeatured && (
-                <div className="absolute top-6 right-6 flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-brand-500"></span>
-                </div>
-              )}
-
-              <div className="relative z-10 flex flex-col items-start">
-                <motion.div 
-                  variants={!prefersReducedMotion ? m.iconAnim : {}}
-                  transition={{ duration: 0.4 }}
-                  className={`h-16 w-16 rounded-2xl flex items-center justify-center mb-8 shadow-sm ${m.color}`}
+          {modules.map((m, i) => {
+            const Icon = m.icon;
+            return (
+              <motion.div
+                key={i}
+                variants={!prefersReducedMotion ? cardVariants : {}}
+                className="bg-white dark:bg-slate-900"
+              >
+                <Link
+                  to={m.link}
+                  className="group h-full p-6 sm:p-7 flex flex-col justify-between hover:bg-slate-50/90 dark:hover:bg-slate-800/60 transition-colors duration-200"
                 >
-                  {m.icon}
-                </motion.div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">{m.title}</h3>
-                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{m.desc}</p>
-              </div>
-              
-              {/* Decorative circle that expands on hover */}
-              <div className="absolute -bottom-16 -right-16 w-32 h-32 rounded-full bg-brand-50 dark:bg-brand-900/10 opacity-0 group-hover:opacity-100 group-hover:scale-[2.5] transition-all duration-700 ease-out pointer-events-none"></div>
-            </motion.div>
-          ))}
+                  <div>
+                    <div className="flex items-center justify-between mb-5">
+                      <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-slate-700 dark:text-slate-200 group-hover:bg-brand-50 dark:group-hover:bg-brand-950/50 group-hover:text-brand-600 dark:group-hover:text-brand-400 group-hover:border-brand-200 dark:group-hover:border-brand-800 transition-colors duration-200">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-brand-600 dark:group-hover:text-brand-400 group-hover:translate-x-0.5 transition-all duration-200" />
+                    </div>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-2 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                      {m.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {m.desc}
+                    </p>
+                  </div>
+                </Link>
+              </motion.div>
+            );
+          })}
         </motion.div>
 
         {/* Six Checkpoints Section */}
