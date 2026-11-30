@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Receipt, Camera, CreditCard, PieChart, UploadCloud, CheckCircle2 } from 'lucide-react';
+import { Receipt, Camera, CreditCard, PieChart, CheckCircle2, ArrowRight, ShieldCheck } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -54,6 +54,76 @@ export default function ExpenseProductPage() {
               )}
             </div>
             {!scanned && <div className="absolute -bottom-4 -left-4 bg-amber-400 text-amber-900 font-bold px-4 py-2 rounded-full shadow-lg animate-bounce">👆 Try OCR Scan</div>}
+          </div>
+        </div>
+
+        {/* Core Expense Capabilities */}
+        <div className="mt-24 sm:mt-32 pt-16 sm:pt-20 border-t border-slate-200 dark:border-slate-800">
+          <div className="max-w-2xl mb-12">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400 mb-2">
+              Expense Control
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              From receipt upload to payroll reimbursement.
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 sm:gap-8">
+            <div className="p-6 sm:p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+              <ShieldCheck className="w-8 h-8 text-rose-600 dark:text-rose-400 mb-4" />
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Policy-Aware Limits</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Define per-diem caps, travel limits, and mandatory receipt rules by department, role, or expense category.
+              </p>
+            </div>
+            <div className="p-6 sm:p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+              <PieChart className="w-8 h-8 text-rose-600 dark:text-rose-400 mb-4" />
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Multi-Level Approvals</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Route expense claims automatically through reporting managers and finance reviewers with clear audit notes.
+              </p>
+            </div>
+            <div className="p-6 sm:p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+              <CreditCard className="w-8 h-8 text-rose-600 dark:text-rose-400 mb-4" />
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Direct Payroll Sync</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Approved reimbursements flow directly into the monthly payroll run—eliminating separate manual bank transfers.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Workflow Summary + CTA */}
+        <div className="mt-20 sm:mt-24 rounded-3xl bg-slate-900 dark:bg-slate-800/90 border border-slate-800 dark:border-slate-700 p-8 sm:p-12 text-white">
+          <div className="grid lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7">
+              <h2 className="text-2xl sm:text-3xl font-extrabold mb-4">
+                Clear visibility for finance teams.
+              </h2>
+              <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                Stop chasing paper bills at month-end. Track every claim status from submission to payout in real time.
+              </p>
+              <ul className="grid sm:grid-cols-2 gap-3 text-sm text-slate-200">
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-rose-400 shrink-0" /> Mobile &amp; web receipt capture</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-rose-400 shrink-0" /> Category-wise spend breakdowns</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-rose-400 shrink-0" /> Duplicate receipt flagging</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-rose-400 shrink-0" /> One-click payroll inclusion</li>
+              </ul>
+            </div>
+            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3 lg:items-end">
+              <Link
+                to="/demo"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm sm:text-base transition-colors"
+              >
+                Request a Demo <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/products"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-sm sm:text-base transition-colors"
+              >
+                Back to All Products
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { 
   Globe, Menu, X, ArrowRight, Twitter, Linkedin, Github, ChevronDown,
-  Users, Calendar, Clock, TrendingUp, DollarSign, ShieldCheck, FileText, Smartphone
+  Users, Calendar, Clock, TrendingUp, DollarSign, ShieldCheck, FileText, Smartphone, FolderOpen
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -151,6 +151,7 @@ export default function PublicLayout() {
                             { name: 'Core HR Database', path: '/products/core-hr-database', desc: 'Central employee records & org trees', icon: Users },
                             { name: 'Time & Attendance', path: '/products/attendance', desc: 'Geofenced clock-in & shift rosters', icon: Calendar },
                             { name: 'Leave Management', path: '/products/leave-management', desc: 'Dynamic quotas & approval routing', icon: Clock },
+                            { name: 'Document Center', path: '/products/document-center', desc: 'Offer letters, contracts & e-sign', icon: FolderOpen },
                             { name: 'Performance & Growth', path: '/products/performance-growth', desc: 'Reviews, OKRs & career paths', icon: TrendingUp }
                           ].map((item) => (
                             <Link
