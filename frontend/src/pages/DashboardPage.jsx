@@ -17,6 +17,7 @@ import { Link } from 'react-router-dom'
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
   Pie,
   PieChart,
@@ -37,30 +38,21 @@ import { captureLocation } from '../utils/geolocation'
 
 const PIE_COLORS = ['#0d9488', '#14b8a6', '#2dd4bf', '#5eead4', '#f59e0b', '#78716c', '#a8a29e']
 
-/** Work anniversary sidebar card — compact height below Hello. */
-const WORK_ANNIVERSARY_CARD = 'flex min-h-[200px] flex-col sm:min-h-[220px]'
+/** Tier 2 analytics & live activity cards — uniform desktop height. */
+const TIER2_CARD = 'flex flex-col min-h-[280px] lg:min-h-[340px]'
 
-/** Bottom row panels — equal height (leave + birthdays). */
-const DASHBOARD_BOTTOM_CARD = 'flex h-full min-h-[240px] max-h-[380px] flex-col sm:min-h-[260px] sm:max-h-[450px]'
-const COMPANY_ACTIVITY_CARD = 'flex min-h-[260px] max-h-[380px] flex-col sm:min-h-[280px] sm:max-h-[450px]'
+/** Tier 3 people & celebrations row — compact uniform height. */
+const DASHBOARD_BOTTOM_CARD = 'flex h-full min-h-[240px] max-h-[340px] flex-col'
 
-const DAILY_QUOTES = [
-  'Great teams are built one consistent day at a time.',
-  'People-first decisions create lasting business outcomes.',
-  'Small improvements every day become big wins every quarter.',
-  'Clarity, empathy, and speed make operations world-class.',
-  'Strong culture is the best long-term productivity multiplier.',
-]
-
-function StatMini({ icon: Icon, label, value, accent }) {
+function StatMini({ icon: Icon, label, value, iconBg = 'bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400' }) {
   return (
-    <div className="group card relative flex h-full min-h-[92px] items-center gap-4 overflow-hidden px-4 py-4 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card dark:hover:shadow-brand-900/20">
-      <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-md ${accent}`}>
-        <Icon size={22} className="text-white" strokeWidth={2} />
+    <div className="group card relative flex h-full min-h-[92px] items-center justify-between gap-3 overflow-hidden px-5 py-4 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card dark:hover:shadow-brand-900/20">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium leading-snug text-slate-500 dark:text-slate-400">{label}</p>
+        <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">{value}</p>
       </div>
-      <div className="relative min-w-0 flex-1">
-        <p className="text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">{value}</p>
-        <p className="mt-0.5 text-xs font-medium leading-snug text-slate-500 dark:text-slate-400">{label}</p>
+      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-black/5 dark:border-white/5 transition-transform duration-200 group-hover:scale-105 ${iconBg}`}>
+        <Icon size={20} strokeWidth={2} />
       </div>
     </div>
   )
@@ -378,7 +370,6 @@ export default function DashboardPage() {
   }, [isPrivileged, user?.organization_id])
 
   const firstName = user?.first_name || 'there'
-  const quoteOfDay = DAILY_QUOTES[(dayjs().date() + dayjs().month()) % DAILY_QUOTES.length]
   const teamPulse = data?.team_pulse
   const deptData = (data?.department_breakdown || []).map((d, i) => ({
     ...d,
@@ -612,246 +603,261 @@ export default function DashboardPage() {
         <div className="hidden text-xs font-medium text-slate-400 sm:block dark:text-slate-500">{dayjs().format('dddd, DD-MM-YYYY')}</div>
       </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch lg:gap-8">
-        <div className="flex w-full shrink-0 flex-col gap-4 lg:w-[min(100%,320px)] lg:self-stretch xl:w-[360px]">
-        <div className="card relative w-full shrink-0 overflow-hidden bg-[#dff7f1] ring-1 ring-black/5 dark:bg-slate-800 dark:ring-white/10">
-          <div className="relative flex flex-col p-4">
-            <img
-              src="/illustrations/10172825_8401.webp"
-              alt="Welcome illustration"
-              className="mt-2 h-[190px] w-full rounded-2xl bg-white object-contain p-2 md:h-[210px]"
-            />
-            <div className="mt-3 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">Hello</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{firstName}!</h2>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                You have <span className="font-semibold tabular-nums">{data?.pending_leaves ?? 0}</span> leave requests waiting for review.
-              </p>
-              <Link
-                to="/leaves"
-                className="mt-3 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
-              >
-                Review queue
-                <ArrowRight size={18} />
-              </Link>
-              <blockquote className="mx-auto mt-4 max-w-[90%] text-xs italic text-slate-500 dark:text-slate-400">
-                &quot;{quoteOfDay}&quot;
-              </blockquote>
+      {/* Tier 1: Executive Welcome Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-[#0a272a] to-slate-900 p-5 sm:p-6 text-white shadow-card ring-1 ring-white/10">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-brand-500/20 blur-2xl" />
+        <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-300">
+                Workspace Overview
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Active
+              </span>
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-white/70 p-2 text-center text-[11px] dark:bg-slate-900/40">
-              <div className="rounded-lg bg-brand-50 px-2 py-1.5 dark:bg-brand-900/40">
-                <p className="font-semibold tabular-nums text-brand-700 dark:text-brand-300">{data?.present_today ?? 0}</p>
-                <p className="text-slate-500 dark:text-slate-400">Present</p>
-              </div>
-              <div className="rounded-lg bg-rose-50 px-2 py-1.5 dark:bg-rose-900/30">
-                <p className="font-semibold tabular-nums text-rose-700 dark:text-rose-300">{data?.absent_today ?? 0}</p>
-                <p className="text-slate-500 dark:text-slate-400">Absent</p>
-              </div>
-              <div className="rounded-lg bg-indigo-50 px-2 py-1.5 dark:bg-indigo-900/30">
-                <p className="font-semibold tabular-nums text-indigo-700 dark:text-indigo-300">{data?.on_leave_today ?? 0}</p>
-                <p className="text-slate-500 dark:text-slate-400">Leave</p>
-              </div>
-            </div>
+            <h2 className="mt-2 text-xl sm:text-2xl font-bold tracking-tight text-white">
+              Hello, {firstName}
+            </h2>
+            <p className="mt-1 text-sm text-slate-300">
+              You have{' '}
+              <span className="font-semibold tabular-nums text-white">
+                {data?.pending_leaves ?? 0}
+              </span>{' '}
+              leave {data?.pending_leaves === 1 ? 'request' : 'requests'} waiting for review.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/employees"
+              className="rounded-xl bg-white/[0.08] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.15] hover:text-white"
+            >
+              People
+            </Link>
+            <Link
+              to="/attendance"
+              className="rounded-xl bg-white/[0.08] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.15] hover:text-white"
+            >
+              Attendance
+            </Link>
+            <Link
+              to="/payroll"
+              className="rounded-xl bg-white/[0.08] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.15] hover:text-white"
+            >
+              Payroll
+            </Link>
+            <Link
+              to="/leaves"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-400 active:scale-[0.99]"
+            >
+              Review queue
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Tier 1B: Full-Width 4 KPI Cards (Zero Label Truncation) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 lg:gap-5">
+        <StatMini
+          icon={UserPlus}
+          label="Total present today"
+          value={data?.present_today ?? '—'}
+          iconBg="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
+        />
+        <StatMini
+          icon={UserMinus}
+          label="Not clocked in"
+          value={data?.absent_today ?? '—'}
+          iconBg="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+        />
+        <StatMini
+          icon={CalendarClock}
+          label="On approved leave"
+          value={data?.on_leave_today ?? '—'}
+          iconBg="bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400"
+        />
+        <StatMini
+          icon={LogIn}
+          label="Late arrivals today"
+          value={data?.late_arrivals_today ?? '—'}
+          iconBg="bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"
+        />
+      </div>
+
+      {/* Tier 2: Live Activity + Weekly Attendance Chart + Department Donut */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+        <div className={`card relative overflow-hidden p-5 sm:p-6 lg:col-span-5 ${TIER2_CARD}`}>
+          <SectionTitle
+            action={
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-800 dark:bg-brand-950/60 dark:text-brand-200">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
+                </span>
+                Live today
+              </span>
+            }
+          >
+            Today&apos;s company activity
+          </SectionTitle>
+          <p className="-mt-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
+            {teamPulse?.date_label || 'Today'} — check-ins, check-outs, and leave events.
+          </p>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <TeamPulsePanel pulse={teamPulse} />
           </div>
         </div>
 
-        <div className={`card p-3 sm:p-4 ${WORK_ANNIVERSARY_CARD} lg:min-h-0 lg:flex-1`}>
-          <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-            <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">Work anniversary highlights</h3>
-            <Briefcase size={18} className="shrink-0 text-brand-600 dark:text-brand-400" />
+        <div className={`card p-5 sm:p-6 lg:col-span-4 ${TIER2_CARD}`}>
+          <SectionTitle>Present this week</SectionTitle>
+          <div className="min-h-[180px] w-full flex-1">
+            <ResponsiveContainer width="100%" height="100%" minWidth={160} minHeight={160}>
+              <BarChart data={weeklyTrend} margin={{ top: 8, right: 8, left: -12, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.2)'} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: axisColor }} stroke={axisColor} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: axisColor }} stroke={axisColor} allowDecimals={false} width={36} tickLine={false} axisLine={false} />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} />
+                <Bar dataKey="present" name="Present" fill="#0d9488" maxBarSize={32} radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className={`card p-5 sm:p-6 lg:col-span-3 ${TIER2_CARD}`}>
+          <SectionTitle>People by department</SectionTitle>
+          <p className="-mt-2 mb-2 text-xs text-slate-500 dark:text-slate-400">Headcount snapshot</p>
+          <div className="flex min-h-0 flex-1 flex-col justify-center">
+            <DepartmentDonut deptData={deptData} isDark={isDark} />
+          </div>
+        </div>
+      </div>
+
+      {/* Tier 3: People & Celebrations (Balanced 3-Column Row) */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 md:items-stretch">
+        <div className={`card p-5 sm:p-6 ${DASHBOARD_BOTTOM_CARD}`}>
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+            <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">Recent leave activity</h3>
+            <Link to="/leaves" className="shrink-0 whitespace-nowrap text-xs font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400">
+              Open leaves
+            </Link>
           </div>
           <div className="flex min-h-0 flex-1 flex-col">
-            {workAnniversaries.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-3 py-5 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                No work anniversaries coming up.
+            {recentLeaves.length === 0 ? (
+              <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                No recent leave requests.
               </div>
             ) : (
-          <ul className="max-h-[168px] min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5 sm:max-h-[180px]">
-            {workAnniversaries.map((w) => (
-              <li
-                key={`${w.employee_code}-${w.next_anniversary}`}
-                className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50/90 p-2.5 dark:border-slate-700/80 dark:bg-slate-800/40"
-              >
-                {profilePill(w.name, w.profile_image)}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{w.name}</p>
-                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">{w.designation || 'Team member'}</p>
-                  <p className="mt-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
-                    {w.days_until === 0
-                      ? `${w.years_completed} year${w.years_completed === 1 ? '' : 's'} milestone today!`
-                      : `${w.years_completed} year${w.years_completed === 1 ? '' : 's'} on ${dayjs(w.next_anniversary).format('DD-MM-YYYY')}`}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+              <ul className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
+                {recentLeaves.map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex gap-3 rounded-xl border border-slate-100 bg-slate-50/90 p-3 dark:border-slate-700/80 dark:bg-slate-800/40"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm dark:bg-slate-900">
+                      <CalendarClock size={18} className="text-brand-600 dark:text-brand-400" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-slate-900 dark:text-white">{row.employee_name}</p>
+                      <p className="text-xs capitalize text-slate-500 dark:text-slate-400">
+                        {row.leave_type_name || String(row.leave_type || '').replace(/_/g, ' ')} ·{' '}
+                        {row.start_date && row.end_date
+                          ? `${dayjs(row.start_date).format('DD-MM-YYYY')} – ${dayjs(row.end_date).format('DD-MM-YYYY')}`
+                          : '—'}
+                      </p>
+                      <div className="mt-1.5">{leaveStatusBadge(row.status)}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </div>
+
+        <div className={`card p-5 sm:p-6 ${DASHBOARD_BOTTOM_CARD}`}>
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">Birthdays</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Upcoming celebrations</p>
+            </div>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-200/60 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-800/40">
+              <Cake size={18} strokeWidth={2} />
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col">
+            {upcomingBirthdays.length === 0 ? (
+              <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                Add date of birth on employee profiles to see birthdays here.
+              </div>
+            ) : (
+              <ul className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
+                {upcomingBirthdays.map((b) => (
+                  <li
+                    key={b.employee_code}
+                    className="flex gap-3 rounded-xl border border-slate-100 bg-slate-50/90 p-3 dark:border-slate-700/80 dark:bg-slate-800/40"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700 border border-brand-200/60 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800/50">
+                      {b.name
+                        .split(' ')
+                        .map((w) => w[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{b.name}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">{b.designation || '—'}</p>
+                      <p className="mt-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
+                        {b.days_until === 0
+                          ? 'Today!'
+                          : `In ${b.days_until} day${b.days_until === 1 ? '' : 's'} · ${dayjs(b.next_birthday).format('DD-MM-YYYY')}`}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-6 lg:min-h-0">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-            <StatMini
-              icon={UserPlus}
-              label="Total present today"
-              value={data?.present_today ?? '—'}
-              accent="bg-gradient-to-br from-brand-500 to-brand-700"
-            />
-            <StatMini
-              icon={UserMinus}
-              label="Not clocked in"
-              value={data?.absent_today ?? '—'}
-              accent="bg-gradient-to-br from-slate-600 to-slate-800"
-            />
-            <StatMini
-              icon={CalendarClock}
-              label="On approved leave"
-              value={data?.on_leave_today ?? '—'}
-              accent="bg-gradient-to-br from-brand-500 to-brand-800"
-            />
-            <StatMini
-              icon={LogIn}
-              label="Late arrivals today"
-              value={data?.late_arrivals_today ?? '—'}
-              accent="bg-gradient-to-br from-orange-500 to-amber-700"
-            />
+        <div className={`card p-5 sm:p-6 ${DASHBOARD_BOTTOM_CARD}`}>
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">Work anniversaries</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Upcoming milestones</p>
+            </div>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 border border-brand-200/60 dark:bg-brand-950/50 dark:text-brand-400 dark:border-brand-800/40">
+              <Briefcase size={18} strokeWidth={2} />
+            </div>
           </div>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:min-h-0 lg:flex-1">
-            <div className="flex min-h-0 flex-col gap-4 lg:col-span-8 lg:flex-1">
-              <div className={`card relative overflow-hidden p-5 sm:p-6 ${COMPANY_ACTIVITY_CARD}`}>
-                <div className="pointer-events-none absolute -right-12 top-0 h-32 w-32 rounded-full bg-gradient-to-br from-brand-400/15 to-fuchsia-400/10 blur-2xl" />
-                <SectionTitle
-                  action={
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-800 dark:bg-brand-950/60 dark:text-brand-200">
-                      <span className="relative flex h-2 w-2">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-75" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
-                      </span>
-                      Live today
-                    </span>
-                  }
-                >
-                  Today&apos;s company activity
-                </SectionTitle>
-                <p className="-mt-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
-                  {teamPulse?.date_label || 'Today'} — check-ins, check-outs, and leave requests from all employees in your organization.
-                </p>
-                <div className="flex min-h-0 flex-1 flex-col">
-                  <TeamPulsePanel pulse={teamPulse} />
-                </div>
+          <div className="flex min-h-0 flex-1 flex-col">
+            {workAnniversaries.length === 0 ? (
+              <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                No work anniversaries coming up.
               </div>
-
-              <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 md:items-stretch">
-                <div className={`card p-5 sm:p-6 ${DASHBOARD_BOTTOM_CARD}`}>
-                  <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
-                    <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">Recent leave activity</h3>
-                    <Link to="/leaves" className="text-xs font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400">
-                      Open leaves
-                    </Link>
-                  </div>
-                  <div className="flex min-h-0 flex-1 flex-col">
-                    {recentLeaves.length === 0 ? (
-                      <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                        No recent leave requests.
-                      </div>
-                    ) : (
-                  <ul className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
-                    {recentLeaves.map((row) => (
-                      <li
-                        key={row.id}
-                        className="flex gap-3 rounded-xl border border-slate-100 bg-slate-50/90 p-3 dark:border-slate-700/80 dark:bg-slate-800/40"
-                      >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm dark:bg-slate-900">
-                          <CalendarClock size={18} className="text-brand-600 dark:text-brand-400" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium text-slate-900 dark:text-white">{row.employee_name}</p>
-                          <p className="text-xs capitalize text-slate-500 dark:text-slate-400">
-                            {row.leave_type_name || String(row.leave_type || '').replace(/_/g, ' ')} ·{' '}
-                            {row.start_date && row.end_date
-                              ? `${dayjs(row.start_date).format('DD-MM-YYYY')} – ${dayjs(row.end_date).format('DD-MM-YYYY')}`
-                              : '—'}
-                          </p>
-                          <div className="mt-1.5">{leaveStatusBadge(row.status)}</div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                    )}
-                  </div>
-                </div>
-
-                <div className={`card relative overflow-hidden p-5 sm:p-6 ${DASHBOARD_BOTTOM_CARD}`}>
-                  <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gradient-to-br from-fuchsia-500/20 to-brand-500/20 blur-2xl dark:from-fuchsia-500/10" />
-                  <div className="relative mb-3 flex shrink-0 items-center gap-2">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-500 to-brand-600 text-white shadow-md">
-                      <Cake size={18} strokeWidth={2} />
+            ) : (
+              <ul className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
+                {workAnniversaries.map((w) => (
+                  <li
+                    key={`${w.employee_code}-${w.next_anniversary}`}
+                    className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50/90 p-3 dark:border-slate-700/80 dark:bg-slate-800/40"
+                  >
+                    {profilePill(w.name, w.profile_image)}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{w.name}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">{w.designation || 'Team member'}</p>
+                      <p className="mt-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
+                        {w.days_until === 0
+                          ? `${w.years_completed} year${w.years_completed === 1 ? '' : 's'} milestone today!`
+                          : `${w.years_completed} year${w.years_completed === 1 ? '' : 's'} on ${dayjs(w.next_anniversary).format('DD-MM-YYYY')}`}
+                      </p>
                     </div>
-                    <div>
-                      <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">Birthdays</h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Upcoming celebrations</p>
-                    </div>
-                  </div>
-                  <div className="relative flex min-h-0 flex-1 flex-col">
-                    {upcomingBirthdays.length === 0 ? (
-                      <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                        Add date of birth on employee profiles to see birthdays here.
-                      </div>
-                    ) : (
-                  <ul className="relative min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
-                    {upcomingBirthdays.map((b) => (
-                      <li
-                        key={b.employee_code}
-                        className="flex gap-3 rounded-xl border border-slate-100 bg-gradient-to-br from-white to-slate-50/80 p-3 dark:border-slate-700/80 dark:from-slate-900 dark:to-slate-800/80"
-                      >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-fuchsia-100 text-xs font-bold text-brand-800 dark:from-brand-900/60 dark:to-fuchsia-900/40 dark:text-brand-200">
-                          {b.name
-                            .split(' ')
-                            .map((w) => w[0])
-                            .join('')
-                            .slice(0, 2)
-                            .toUpperCase()}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{b.name}</p>
-                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">{b.designation || '—'}</p>
-                          <p className="mt-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
-                            {b.days_until === 0
-                              ? 'Today!'
-                              : `In ${b.days_until} day${b.days_until === 1 ? '' : 's'} · ${dayjs(b.next_birthday).format('DD-MM-YYYY')}`}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex min-h-0 flex-col gap-4 lg:col-span-4 lg:flex-1 lg:self-stretch">
-              <div className="card flex min-h-[200px] flex-1 flex-col p-5 sm:p-6 sm:min-h-[220px] lg:min-h-0">
-                <SectionTitle>Present this week</SectionTitle>
-                <div className="min-h-[180px] w-full flex-1 sm:min-h-[200px]">
-                  <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={160}>
-                    <BarChart data={weeklyTrend} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: axisColor }} stroke={axisColor} />
-                      <YAxis tick={{ fontSize: 11, fill: axisColor }} stroke={axisColor} allowDecimals={false} width={32} />
-                      <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} />
-                      <Bar dataKey="present" name="Present" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-              <div className="card flex shrink-0 flex-col p-4 sm:p-5">
-                <SectionTitle>People by department</SectionTitle>
-                <p className="-mt-2 mb-0.5 text-xs text-slate-500 dark:text-slate-400">Headcount snapshot</p>
-                <DepartmentDonut deptData={deptData} isDark={isDark} />
-              </div>
-            </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>
