@@ -148,35 +148,51 @@ export default function Layout() {
   }, [user?.id])
 
   const linkClass = ({ isActive }) =>
-    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200 ${
+    `group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[12.5px] transition-all duration-150 ${
       isActive
-        ? 'nav-active pl-4'
-        : 'text-stone-600 hover:bg-warm-100/90 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800/80 dark:hover:text-stone-100'
+        ? 'bg-brand-600 font-semibold text-white shadow-sm shadow-brand-600/20 dark:bg-brand-500 dark:text-white'
+        : 'font-medium text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
     }`
 
   const Sidebar = (
-    <div className="flex h-full min-h-0 flex-col border-r border-warm-200/90 bg-gradient-to-b from-white via-surface-card to-warm-50/80 dark:border-stone-800 dark:from-stone-950 dark:via-stone-950 dark:to-stone-900">
-      <div className="shrink-0 px-3 pb-1 pt-2 md:px-4 md:pb-1.5 md:pt-2.5">
-        <div className="flex w-full min-w-0 items-center justify-center">
+    <div className="flex h-full min-h-0 flex-col border-r border-slate-200/80 bg-white dark:border-slate-800/80 dark:bg-slate-950">
+      {/* Brand Header (Matches Top Navbar 64px height) */}
+      <div className="flex h-16 shrink-0 items-center border-b border-slate-200/80 px-3.5 pr-11 dark:border-slate-800/80 md:pr-3.5">
+        <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center">
           <img
             src="/Sw%20logo/globalworkspherelogo.png"
             alt="GlobalWorkSphere"
-            className="block h-auto w-full max-h-[5.25rem] object-contain object-left sm:max-h-[5.75rem]"
+            className="block h-8 w-auto max-w-full object-contain dark:brightness-0 dark:invert sm:h-9 md:h-10"
           />
-        </div>
+        </NavLink>
       </div>
 
-      <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 pb-2">
+      {/* Navigation (Compact so items fit cleanly; ultra-thin scrollbar only if viewport is short) */}
+      <nav className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-2.5 py-3 [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.3)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-200/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-800">
         {general.length > 0 && (
           <div>
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500">General</p>
+            <p className="mb-1 px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
+              General
+            </p>
             <div className="space-y-0.5">
               {general.map((item) => (
                 <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setMobileOpen(false)}>
-                  <span className={`inline-flex ${item.iconFx}`}>
-                    <item.icon size={18} strokeWidth={2} />
-                  </span>
-                  {['employee', 'manager'].includes(user?.role) && item.employeeLabel ? item.employeeLabel : item.label}
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={`inline-flex shrink-0 ${item.iconFx} ${
+                          isActive
+                            ? 'text-white'
+                            : 'text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200'
+                        }`}
+                      >
+                        <item.icon size={16} strokeWidth={2} />
+                      </span>
+                      <span className="truncate">
+                        {['employee', 'manager'].includes(user?.role) && item.employeeLabel ? item.employeeLabel : item.label}
+                      </span>
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -184,14 +200,28 @@ export default function Layout() {
         )}
         {more.length > 0 && (
           <div>
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500">Management</p>
+            <p className="mb-1 px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
+              Management
+            </p>
             <div className="space-y-0.5">
               {more.map((item) => (
                 <NavLink key={item.to} to={item.to} className={linkClass} onClick={() => setMobileOpen(false)}>
-                  <span className={`inline-flex ${item.iconFx}`}>
-                    <item.icon size={18} strokeWidth={2} />
-                  </span>
-                  {['employee', 'manager'].includes(user?.role) && item.employeeLabel ? item.employeeLabel : item.label}
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={`inline-flex shrink-0 ${item.iconFx} ${
+                          isActive
+                            ? 'text-white'
+                            : 'text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200'
+                        }`}
+                      >
+                        <item.icon size={16} strokeWidth={2} />
+                      </span>
+                      <span className="truncate">
+                        {['employee', 'manager'].includes(user?.role) && item.employeeLabel ? item.employeeLabel : item.label}
+                      </span>
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -199,27 +229,43 @@ export default function Layout() {
         )}
       </nav>
 
-      <div className="shrink-0 space-y-2 border-t border-warm-200/80 p-3 dark:border-stone-800">
+      {/* Compact Footer: Mobile Theme Toggle + User Strip & Sign Out */}
+      <div className="shrink-0 space-y-2 border-t border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800/80 dark:bg-slate-900/50">
         <button
           type="button"
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-warm-200 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-warm-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800 md:hidden"
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 md:hidden"
           onClick={toggle}
           aria-label="Toggle theme"
         >
-          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
           {theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
-        <button
-          type="button"
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-warm-200 py-2.5 text-sm font-semibold text-stone-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-stone-700 dark:text-stone-300 dark:hover:border-rose-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
-          onClick={async () => {
-            await logout()
-            navigate('/', { replace: true })
-          }}
-        >
-          <LogOut size={18} />
-          Sign out
-        </button>
+
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white p-1.5 pl-2 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-[11px] font-bold text-brand-700 dark:bg-brand-950/70 dark:text-brand-300">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">{displayName}</p>
+              <p className="truncate text-[10px] font-medium capitalize text-slate-500 dark:text-slate-400">
+                {user?.role || 'Member'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            title="Sign out"
+            aria-label="Sign out"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+            onClick={async () => {
+              await logout()
+              navigate('/', { replace: true })
+            }}
+          >
+            <LogOut size={15} />
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -246,7 +292,7 @@ export default function Layout() {
         {/* Sidebar */}
         <aside
           className={`
-            fixed inset-y-0 left-0 z-[100] flex w-72 flex-col bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] dark:bg-stone-950 md:static md:z-auto md:w-64 md:translate-x-0 md:shadow-none
+            fixed inset-y-0 left-0 z-[100] flex w-64 flex-col bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] dark:bg-slate-950 md:static md:z-auto md:w-[220px] md:translate-x-0 md:shadow-none
             ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
           `}
         >
@@ -261,7 +307,7 @@ export default function Layout() {
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="relative z-[80] flex shrink-0 flex-wrap items-center gap-3 border-b border-warm-200/80 bg-white/80 px-4 py-3.5 shadow-sm backdrop-blur-xl dark:border-stone-800 dark:bg-stone-950/85 md:gap-4 md:px-6 lg:px-8">
+          <header className="relative z-[80] flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/90 md:gap-4 md:px-6 lg:px-8">
             <button
               type="button"
               className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 md:hidden"
@@ -272,14 +318,14 @@ export default function Layout() {
 
             <GlobalSearch />
 
-            <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
-                className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-slate-100"
                 onClick={toggle}
                 aria-label="Toggle theme"
               >
-                {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
               </button>
               <div className="relative" ref={notifRef}>
               <button
@@ -370,26 +416,36 @@ export default function Layout() {
               </div>
               <button
                 type="button"
-                className="rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-slate-100"
                 onClick={() => {
                   navigate('/profile')
                 }}
+                aria-label="Profile settings"
               >
-                <Settings size={20} />
+                <Settings size={18} />
               </button>
-              <div className="ml-1 flex items-center gap-2 rounded-xl border border-warm-200/90 bg-white/90 py-1 pl-1 pr-3 shadow-soft dark:border-stone-700 dark:bg-stone-900/90">
+              <div className="mx-1 hidden h-5 w-px bg-slate-200 dark:bg-slate-800 sm:block" />
+              <button
+                type="button"
+                onClick={() => navigate('/profile')}
+                className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 py-1 pl-1 pr-2.5 text-left transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
+              >
                 {user?.profile_image ? (
-                  <img src={user.profile_image} alt="Profile" className="h-9 w-9 shrink-0 rounded-lg object-cover shadow-md" />
+                  <img
+                    src={user.profile_image}
+                    alt="Profile"
+                    className="h-7 w-7 shrink-0 rounded-lg border border-slate-200/70 bg-white object-cover dark:border-slate-700"
+                  />
                 ) : (
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-xs font-bold text-white shadow-md shadow-brand-600/30">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-[11px] font-bold text-white shadow-sm">
                     {initials}
                   </div>
                 )}
-                <div className="hidden min-w-0 text-left sm:block">
-                  <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">{displayName}</p>
-                  <p className="text-[10px] capitalize text-slate-500 dark:text-slate-400">{user?.role}</p>
+                <div className="hidden min-w-0 sm:block">
+                  <p className="max-w-[140px] truncate text-xs font-semibold leading-tight text-slate-900 dark:text-white">{displayName}</p>
+                  <p className="text-[10px] capitalize leading-tight text-slate-500 dark:text-slate-400">{user?.role}</p>
                 </div>
-              </div>
+              </button>
             </div>
           </header>
 
