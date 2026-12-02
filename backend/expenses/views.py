@@ -75,6 +75,17 @@ class ExpenseClaimViewSet(viewsets.ModelViewSet):
             is_reimbursed = is_reimbursed_param.lower() in ['true', '1', 'yes']
             qs = qs.filter(is_reimbursed=is_reimbursed)
 
+        period_year = self.request.query_params.get('period_year')
+        period_month = self.request.query_params.get('period_month')
+        if period_year and period_month:
+            try:
+                qs = qs.filter(
+                    date_incurred__year=int(period_year),
+                    date_incurred__month=int(period_month),
+                )
+            except (TypeError, ValueError):
+                pass
+
         return qs
 
     def perform_create(self, serializer):

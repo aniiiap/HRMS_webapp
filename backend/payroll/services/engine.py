@@ -320,15 +320,8 @@ def compute_employee_payroll(
         pf_wage_full = _q(pf_wage_full)
         esi_gross_full = _q(esi_gross_full)
 
-    # Automatically fetch and add approved expense claims
-    from expenses.models import ExpenseClaim, ExpenseClaimStatus
-    
-    unreimbursed_claims = ExpenseClaim.objects.filter(
-        employee=employee,
-        status=ExpenseClaimStatus.APPROVED,
-        is_reimbursed=False,
-        skip_payroll=False
-    )
+    # Automatically fetch and add approved expense claims for this run's month (or already locked to this run)
+    unreimbursed_claims = claims_for_payroll_run(employee, run)
     total_expenses = sum((claim.approved_amount or claim.amount) for claim in unreimbursed_claims)
     
     if total_expenses > Decimal("0"):
@@ -569,6 +562,26 @@ def compute_employee_payroll(
         "pf_employee": str(pf_ee),
         "tds": str(tds),
     }
+
+
+def claims_for_payroll_run(employee, run):
+    """Return approved expense claims for this run's period month or already locked to this run."""
+    from django.db.models import Q
+    from expenses.models import ExpenseClaim, ExpenseClaimStatus
+
+    return ExpenseClaim.objects.filter(
+        employee=employee,
+        status=ExpenseClaimStatus.APPROVED,
+        skip_payroll=False,
+    ).filter(
+        Q(payroll_run=run)
+        | Q(
+            is_reimbursed=False,
+            payroll_run__isnull=True,
+            date_incurred__year=run.period_year,
+            date_incurred__month=run.period_month,
+        )
+    )
 
 
 def recalculate_run(run: PayrollRun, *, refresh_paid_days: bool = True, force_paid_days: bool = False) -> int:

@@ -533,15 +533,12 @@ class PayrollRunViewSet(viewsets.ModelViewSet):
             )
         recalculate_run(run)
         
-        # Lock in approved expenses
-        from expenses.models import ExpenseClaim, ExpenseClaimStatus
+        # Lock in approved expenses for this run's period
+        from .services.engine import claims_for_payroll_run
         for res in run.employee_results.all():
-            ExpenseClaim.objects.filter(
-                employee=res.employee,
-                status=ExpenseClaimStatus.APPROVED,
-                is_reimbursed=False,
-                skip_payroll=False
-            ).update(is_reimbursed=True, payroll_run=run)
+            claims_for_payroll_run(res.employee, run).filter(is_reimbursed=False).update(
+                is_reimbursed=True, payroll_run=run
+            )
 
         run.status = PayrollRunStatus.FINALIZED
         run.save(update_fields=["status", "updated_at"])

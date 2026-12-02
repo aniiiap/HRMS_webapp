@@ -7,14 +7,19 @@ import StatusBadge from '../ui/StatusBadge'
 import PayslipPreviewModal from './PayslipPreviewModal'
 import { fmtInr, fmtInrFull, groupResultLines } from '../../utils/payrollFormat'
 
-function ManageExpensesModal({ employeeId, employeeName, runId, onClose, onRecalculate }) {
+function ManageExpensesModal({ employeeId, employeeName, runId, periodYear, periodMonth, onClose, onRecalculate }) {
   const [claims, setClaims] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function fetchClaims() {
       try {
-        const { data } = await api.get('/api/expenses/claims/', { params: { employee: employeeId, status: 'approved', is_reimbursed: false } })
+        const params = { employee: employeeId, status: 'approved', is_reimbursed: false }
+        if (periodYear && periodMonth) {
+          params.period_year = periodYear
+          params.period_month = periodMonth
+        }
+        const { data } = await api.get('/api/expenses/claims/', { params })
         setClaims(Array.isArray(data) ? data : data.results || [])
       } catch (err) {
         toast.error('Failed to load expenses')
@@ -23,7 +28,7 @@ function ManageExpensesModal({ employeeId, employeeName, runId, onClose, onRecal
       }
     }
     void fetchClaims()
-  }, [employeeId])
+  }, [employeeId, periodYear, periodMonth])
 
   async function togglePayroll(claimId, currentSkip) {
     try {
@@ -59,7 +64,7 @@ function ManageExpensesModal({ employeeId, employeeName, runId, onClose, onRecal
                 <label key={claim.id} className="flex cursor-pointer items-start justify-between rounded-xl border border-slate-200 p-3 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
                   <div>
                     <div className="font-medium text-slate-900 dark:text-white">{claim.title}</div>
-                    <div className="text-xs text-slate-500">₹{claim.amount}</div>
+                    <div className="text-xs text-slate-500">₹{claim.amount}{claim.date_incurred ? ` · ${claim.date_incurred}` : ''}</div>
                   </div>
                   <input
                     type="checkbox"
@@ -328,6 +333,8 @@ export default function PayRegisterPanel({
           employeeId={manageExpensesFor.employee}
           employeeName={manageExpensesFor.employee_name}
           runId={selectedRun?.id}
+          periodYear={selectedRun?.period_year}
+          periodMonth={selectedRun?.period_month}
           onClose={() => setManageExpensesFor(null)}
           onRecalculate={onRecalculate}
         />
