@@ -38,8 +38,8 @@ import { captureLocation } from '../utils/geolocation'
 
 const PIE_COLORS = ['#0d9488', '#14b8a6', '#2dd4bf', '#5eead4', '#f59e0b', '#78716c', '#a8a29e']
 
-/** Tier 2 analytics & live activity cards — uniform desktop height. */
-const TIER2_CARD = 'flex flex-col min-h-[280px] lg:min-h-[340px]'
+/** Tier 2 analytics & live activity cards — bounded height with internal scroll. */
+const TIER2_CARD = 'flex flex-col min-h-[300px] max-h-[420px] lg:h-[380px] lg:max-h-[380px]'
 
 /** Tier 3 people & celebrations row — compact uniform height. */
 const DASHBOARD_BOTTOM_CARD = 'flex h-full min-h-[240px] max-h-[340px] flex-col'
@@ -729,7 +729,7 @@ export default function DashboardPage() {
         <div className={`card p-5 sm:p-6 lg:col-span-3 ${TIER2_CARD}`}>
           <SectionTitle>People by department</SectionTitle>
           <p className="-mt-2 mb-2 text-xs text-slate-500 dark:text-slate-400">Headcount snapshot</p>
-          <div className="flex min-h-0 flex-1 flex-col justify-center">
+          <div className="flex min-h-0 flex-1 flex-col justify-start overflow-y-auto pr-0.5">
             <DepartmentDonut deptData={deptData} isDark={isDark} />
           </div>
         </div>
