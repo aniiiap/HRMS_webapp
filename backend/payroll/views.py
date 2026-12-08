@@ -123,6 +123,7 @@ class PayrollRecordViewSet(viewsets.ModelViewSet):
 class PayrollComponentViewSet(viewsets.ModelViewSet):
     queryset = PayrollComponent.objects.select_related("organization").all()
     serializer_class = PayrollComponentSerializer
+    pagination_class = None
     filterset_fields = ["organization", "kind", "category", "code"]
     ordering_fields = ["code", "name", "id"]
     ordering = ["organization_id", "code"]
@@ -836,6 +837,7 @@ class EmployeeSalaryLineViewSet(viewsets.ModelViewSet):
         if not oid:
             raise ValidationError({"organization": "Required."})
         overrides = request.data.get("template_overrides") or None
+        salary_structure_id = request.data.get("salary_structure") or None
         statutory_overrides = {
             "pf_applicable": request.data.get("pf_applicable"),
             "esi_applicable": request.data.get("esi_applicable"),
@@ -846,21 +848,21 @@ class EmployeeSalaryLineViewSet(viewsets.ModelViewSet):
         statutory_overrides = {k: v for k, v in statutory_overrides.items() if v is not None}
         
         if input_mode == "gross" and target_gross is not None:
-            return Response(preview_from_gross_target(target_gross, int(oid), template_overrides=overrides, statutory_overrides=statutory_overrides))
+            return Response(preview_from_gross_target(target_gross, int(oid), template_overrides=overrides, statutory_overrides=statutory_overrides, salary_structure_id=salary_structure_id))
         if input_mode == "monthly_ctc" and monthly_ctc is not None:
             annual = (Decimal(str(monthly_ctc)) * Decimal("12")).quantize(Decimal("0.01"))
             return Response(
-                preview_from_ctc(annual, int(oid), input_mode="monthly_ctc", template_overrides=overrides, statutory_overrides=statutory_overrides)
+                preview_from_ctc(annual, int(oid), input_mode="monthly_ctc", template_overrides=overrides, statutory_overrides=statutory_overrides, salary_structure_id=salary_structure_id)
             )
         if annual is not None:
-            return Response(preview_from_ctc(annual, int(oid), input_mode="annual", template_overrides=overrides, statutory_overrides=statutory_overrides))
+            return Response(preview_from_ctc(annual, int(oid), input_mode="annual", template_overrides=overrides, statutory_overrides=statutory_overrides, salary_structure_id=salary_structure_id))
         if monthly_ctc is not None:
             annual = (Decimal(str(monthly_ctc)) * Decimal("12")).quantize(Decimal("0.01"))
             return Response(
-                preview_from_ctc(annual, int(oid), input_mode="monthly_ctc", template_overrides=overrides, statutory_overrides=statutory_overrides)
+                preview_from_ctc(annual, int(oid), input_mode="monthly_ctc", template_overrides=overrides, statutory_overrides=statutory_overrides, salary_structure_id=salary_structure_id)
             )
         if target_gross is not None:
-            return Response(preview_from_gross_target(target_gross, int(oid), template_overrides=overrides, statutory_overrides=statutory_overrides))
+            return Response(preview_from_gross_target(target_gross, int(oid), template_overrides=overrides, statutory_overrides=statutory_overrides, salary_structure_id=salary_structure_id))
         raise ValidationError({"detail": "Provide target_monthly_gross, annual_ctc, or monthly_ctc."})
 
     @action(detail=False, methods=["post"], url_path="generate-from-gross")
@@ -921,6 +923,7 @@ class EmployeeCompensationViewSet(viewsets.ModelViewSet):
         if not emp.organization_id:
             raise ValidationError({"employee": "Employee must belong to an organization."})
         data = serializer.validated_data
+        struct_obj = data.get("salary_structure")
         comp = apply_compensation_revision(
             emp,
             monthly_gross=data.get("monthly_gross"),
@@ -932,6 +935,7 @@ class EmployeeCompensationViewSet(viewsets.ModelViewSet):
             generate_structure=True,
             template_overrides=data.get("template_overrides"),
             statutory_overrides=data,
+            salary_structure_id=struct_obj.id if struct_obj else None,
         )
         for field in (
             "payroll_group",
@@ -956,6 +960,7 @@ class EmployeeCompensationViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         eff = data.get("effective_from", comp.effective_from)
+        struct_obj = data.get("salary_structure", comp.salary_structure)
         apply_compensation_revision(
             comp.employee,
             monthly_gross=data.get("monthly_gross", comp.monthly_gross),
@@ -967,6 +972,7 @@ class EmployeeCompensationViewSet(viewsets.ModelViewSet):
             generate_structure=bool(data.get("monthly_gross") or data.get("annual_ctc")),
             template_overrides=data.get("template_overrides"),
             statutory_overrides=data,
+            salary_structure_id=struct_obj.id if struct_obj else None,
         )
         comp.refresh_from_db()
         for field in (

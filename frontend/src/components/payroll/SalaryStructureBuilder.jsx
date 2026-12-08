@@ -176,6 +176,7 @@ export default function SalaryStructureBuilder({
         else if (ctcType === 'monthly_ctc') body.monthly_ctc = monthlyGross
         else body.target_monthly_gross = monthlyGross
         body.template_overrides = includeFlags
+        body.salary_structure = salaryStructureId ? Number(salaryStructureId) : undefined
         body.pf_applicable = compFlags.pf_applicable !== false
         body.esi_applicable = compFlags.esi_applicable !== false
         body.pt_applicable = compFlags.pt_applicable !== false
@@ -189,7 +190,7 @@ export default function SalaryStructureBuilder({
       }
     }, 350)
     return () => clearTimeout(timer)
-  }, [resolvedOrgId, activeId, ctcType, monthlyGross, annualCtc, includeFlags, compFlags])
+  }, [resolvedOrgId, activeId, ctcType, monthlyGross, annualCtc, includeFlags, compFlags, salaryStructureId])
 
   async function applyStructure() {
     const hasInput =

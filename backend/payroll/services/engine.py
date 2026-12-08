@@ -508,19 +508,18 @@ def compute_employee_payroll(
     elif not tds_applicable:
         tds = Decimal("0")
     else:
-        from .tds_calculator import monthly_tds_estimate
+        from .tds_calculator import compute_configured_tds
 
         regime = statutory.tds_regime
         if decl and getattr(decl, "tax_regime", None):
             regime = decl.tax_regime
-        pt_annual = _q(pt * Decimal("12")) if pt else Decimal("0")
-        tds = monthly_tds_estimate(
-            taxable_for_tds,
+        tds = compute_configured_tds(
+            statutory,
+            taxable_monthly=taxable_for_tds,
+            gross_monthly=gross_prorated,
+            pt_monthly=pt,
             regime=regime,
-            standard_deduction_annual=statutory.standard_deduction_annual,
-            chapter_vi_a_annual=approved_chapter_vi if regime == TaxRegime.OLD else Decimal("0"),
-            professional_tax_annual=pt_annual,
-            include_cess=statutory.include_cess_on_tds_estimate,
+            chapter_vi_a_annual=approved_chapter_vi,
         )
 
     total_ded = _q(pf_ee + esi_ee + pt + tds)

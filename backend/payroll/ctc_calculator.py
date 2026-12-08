@@ -111,6 +111,9 @@ class StatutoryValues:
     professional_tax_monthly: Decimal = Decimal("200.00")
     standard_deduction_annual: Decimal = Decimal("75000.00")
     tds_regime: str = "new"
+    tds_calculation_mode: str = "slab"
+    tds_flat_percent: Decimal = Decimal("0.00")
+    tds_fixed_monthly: Decimal = Decimal("0.00")
     include_cess_on_tds_estimate: bool = True
     tds_enabled: bool = True
 
@@ -451,16 +454,16 @@ def compute_ctc_breakup(
             )
         )
 
-    from .services.tds_calculator import monthly_tds_estimate
+    from .services.tds_calculator import compute_configured_tds
 
     pt = stat.professional_tax_monthly if stat.pt_enabled else Decimal("0")
     taxable_monthly = max(Decimal("0"), employee_gross - employee_pf)
-    tds_monthly = monthly_tds_estimate(
-        taxable_monthly,
+    tds_monthly = compute_configured_tds(
+        stat,
+        taxable_monthly=taxable_monthly,
+        gross_monthly=employee_gross,
+        pt_monthly=pt,
         regime=stat.tds_regime,
-        standard_deduction_annual=stat.standard_deduction_annual,
-        professional_tax_annual=_q(pt * Decimal("12")),
-        include_cess=stat.include_cess_on_tds_estimate,
     )
 
     deductions: list[dict[str, Any]] = []
@@ -492,12 +495,19 @@ def compute_ctc_breakup(
             _line("PT", "Professional tax", pt, formula="State slab / month", tax_treatment="deduction", section="deduction")
         )
     if stat.tds_enabled:
+        tds_mode = getattr(stat, "tds_calculation_mode", "slab") or "slab"
+        if tds_mode == "percent":
+            tds_formula = f"{stat.tds_flat_percent}% × monthly gross"
+        elif tds_mode == "fixed":
+            tds_formula = f"Fixed ₹{stat.tds_fixed_monthly} / month"
+        else:
+            tds_formula = f"FY26 {stat.tds_regime} regime · nil if taxable ≤ ₹12L"
         deductions.append(
             _line(
                 "TDS",
                 "TDS (income tax)",
                 tds_monthly,
-                formula=f"FY26 {stat.tds_regime} regime · nil if taxable ≤ ₹12L",
+                formula=tds_formula,
                 tax_treatment="deduction",
                 section="deduction",
             )
@@ -615,5 +625,8 @@ def statutory_from_config(cfg) -> StatutoryValues:
         professional_tax_monthly=cfg.professional_tax_monthly,
         standard_deduction_annual=cfg.standard_deduction_annual,
         tds_regime=cfg.tds_regime,
+        tds_calculation_mode=getattr(cfg, "tds_calculation_mode", "slab") or "slab",
+        tds_flat_percent=getattr(cfg, "tds_flat_percent", Decimal("0.00")),
+        tds_fixed_monthly=getattr(cfg, "tds_fixed_monthly", Decimal("0.00")),
         include_cess_on_tds_estimate=cfg.include_cess_on_tds_estimate,
     )

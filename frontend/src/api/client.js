@@ -81,7 +81,7 @@ export function messageFromError(err) {
     // If server returned HTML (like a Django 500 error page or proxy error)
     if (typeof d === 'string') {
       const trimmed = d.trim()
-      if (trimmed.startsWith('<') || trimmed.toLowerCase().includes('<!doctype') || trimmed.toLowerCase().includes('<html')) {
+      if (trimmed.startsWith('<') || trimmed.toLowerCase().includes('<!doctype') || trimmed.toLowerCase().includes('<html') || (status >= 500 && trimmed.length > 260)) {
         if (status === 500) return 'A server error occurred. Please try again or contact support.'
         if (status === 502 || status === 503 || status === 504) return 'Server is temporarily unavailable. Please try again shortly.'
         return `Request failed with status ${status || 'unknown'}.`
@@ -91,7 +91,9 @@ export function messageFromError(err) {
 
     if (d && typeof d === 'object') {
       if (d.error && typeof d.error === 'string') return d.error
+      if (Array.isArray(d.error) && d.error.length) return String(d.error[0])
       if (d.detail && typeof d.detail === 'string') return d.detail
+      if (Array.isArray(d.detail) && d.detail.length) return String(d.detail[0])
       if (d.message && typeof d.message === 'string') return d.message
 
       // Handle non_field_errors specifically

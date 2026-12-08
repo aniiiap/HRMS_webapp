@@ -149,7 +149,7 @@ export default function EmployeeProfilePage() {
     }
 
     if (tab === 'payroll' && employee?.organization) {
-      const { data } = await api.get('/api/payroll/components/', { params: { organization: employee.organization } })
+      const { data } = await api.get('/api/payroll/components/', { params: { organization: employee.organization, nopaginate: 'true' } })
       setPayrollComponents(Array.isArray(data) ? data : data.results || [])
     }
   }, [id, tab, employee?.organization, employee?.shift_template])
@@ -305,6 +305,8 @@ export default function EmployeeProfilePage() {
             {tab === 'payroll' && (
               <SalaryStructureBuilder
                 employeeId={employee.id}
+                organizationId={employee.organization}
+                employees={[employee]}
                 components={payrollComponents}
                 canEdit={canEditPayroll}
               />

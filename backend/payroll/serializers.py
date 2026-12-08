@@ -401,6 +401,9 @@ class PayrollStatutoryConfigSerializer(serializers.ModelSerializer):
             "pt_enabled",
             "professional_tax_monthly",
             "tds_regime",
+            "tds_calculation_mode",
+            "tds_flat_percent",
+            "tds_fixed_monthly",
             "standard_deduction_annual",
             "include_cess_on_tds_estimate",
             "company_bank_name",
@@ -418,6 +421,12 @@ class PayrollStatutoryConfigSerializer(serializers.ModelSerializer):
             attrs["pf_wage_basis"] = contribution
         elif attrs.get("pf_wage_basis"):
             attrs["pf_employee_contribution_type"] = attrs["pf_wage_basis"]
+        pct = attrs.get("tds_flat_percent")
+        if pct is not None and (pct < 0 or pct > 100):
+            raise serializers.ValidationError({"tds_flat_percent": "Must be between 0 and 100."})
+        fixed = attrs.get("tds_fixed_monthly")
+        if fixed is not None and fixed < 0:
+            raise serializers.ValidationError({"tds_fixed_monthly": "Must be 0 or greater."})
         return attrs
 
 
@@ -502,6 +511,19 @@ class EmployeeSalaryLineSerializer(serializers.ModelSerializer):
                 pct = self.instance.percent_of_basic
             if pct is None:
                 raise serializers.ValidationError({"percent_of_basic": "Required for percentage-based mode."})
+        effective_from = attrs.get("effective_from") or getattr(self.instance, "effective_from", None)
+        if employee and component and effective_from:
+            dup_qs = EmployeeSalaryLine.objects.filter(
+                employee=employee,
+                component=component,
+                effective_from=effective_from,
+            )
+            if self.instance:
+                dup_qs = dup_qs.exclude(pk=self.instance.pk)
+            if dup_qs.exists():
+                raise serializers.ValidationError(
+                    f"{component.name} is already added for {effective_from}. Edit the existing line instead."
+                )
         return attrs
 
 

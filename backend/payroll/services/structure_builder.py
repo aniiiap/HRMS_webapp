@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from decimal import Decimal
+import re
 
 from django.db import transaction
 
@@ -24,6 +25,7 @@ from ..models import (
     EmployeeSalaryLine,
     PayrollComponent,
     PayrollCtcTemplate,
+    PayrollSalaryStructure,
     PayrollStatutoryConfig,
     SalaryCalculationMode,
 )
@@ -46,8 +48,98 @@ def _get_statutory(org_id: int) -> PayrollStatutoryConfig | None:
     return PayrollStatutoryConfig.objects.filter(organization_id=org_id).first()
 
 
-def _org_template(org_id: int, template_overrides: dict | None = None):
+def _parse_ratio_pct(formula: str, base_token: str) -> Decimal | None:
+    """Parse formulas like 'CTC * 0.4' or 'CTC * 40%' into a percentage Decimal (e.g. 40.00)."""
+    f = (formula or "").strip().upper()
+    m = re.match(rf"^{base_token}\s*\*\s*(\d+(?:\.\d+)?)\s*(%?)$", f)
+    if not m:
+        return None
+    val = Decimal(m.group(1))
+    if m.group(2) == "%":
+        return val
+    return (val * Decimal("100")) if val <= Decimal("1") else val
+
+
+def _parse_fixed_amount(formula: str) -> Decimal | None:
+    """Parse plain numeric allowance formulas like '3000' or '3000.00'."""
+    f = (formula or "").strip()
+    if not re.match(r"^\d+(?:\.\d+)?$", f):
+        return None
+    return Decimal(f)
+
+
+def _apply_salary_structure_to_template(tpl, org_id: int, salary_structure_id: int | None = None):
+    """Overlay earning rules from the selected (or company-default) PayrollSalaryStructure onto CtcTemplateValues."""
+    structure = None
+    if salary_structure_id:
+        structure = (
+            PayrollSalaryStructure.objects.filter(pk=int(salary_structure_id), organization_id=org_id)
+            .prefetch_related("lines")
+            .first()
+        )
+    if structure is None:
+        structure = (
+            PayrollSalaryStructure.objects.filter(organization_id=org_id, is_company_default=True)
+            .prefetch_related("lines")
+            .first()
+        )
+    if structure is None:
+        return tpl
+
+    from dataclasses import replace
+
+    overrides: dict[str, object] = {}
+    fixed_name_map = (
+        ("transport", "transport_allowance"),
+        ("cea", "cea_monthly"),
+        ("children education", "cea_monthly"),
+        ("meal", "meal_allowance"),
+        ("food", "meal_allowance"),
+        ("lta", "lta_monthly"),
+        ("leave travel", "lta_monthly"),
+        ("mobile", "mobile_internet"),
+        ("internet", "mobile_internet"),
+        ("uniform", "uniform_allowance"),
+        ("medical", "medical_allowance"),
+    )
+
+    for line in structure.lines.all():
+        if line.section != "earning":
+            continue
+        name = (line.component_name or "").strip().lower()
+        formula = line.formula or ""
+
+        if name in ("basic", "basic salary"):
+            pct = _parse_ratio_pct(formula, "CTC")
+            if pct is not None:
+                overrides["basic_pct_of_ctc"] = pct
+        elif "dearness" in name or name == "da":
+            pct = _parse_ratio_pct(formula, "CTC")
+            if pct is not None:
+                overrides["da_pct_of_ctc"] = pct
+        elif "hra" in name or "house rent" in name:
+            pct = _parse_ratio_pct(formula, "BASIC")
+            if pct is not None:
+                overrides["hra_pct_of_basic"] = pct
+        elif "variable" in name:
+            pct = _parse_ratio_pct(formula, "CTC")
+            if pct is not None:
+                overrides["variable_pay_pct_of_ctc"] = pct
+                overrides["include_variable_pay"] = pct > 0
+        else:
+            for keyword, field_name in fixed_name_map:
+                if keyword in name:
+                    amt = _parse_fixed_amount(formula)
+                    if amt is not None:
+                        overrides[field_name] = amt
+                    break
+
+    return replace(tpl, **overrides) if overrides else tpl
+
+
+def _org_template(org_id: int, template_overrides: dict | None = None, salary_structure_id: int | None = None):
     tpl = template_from_model(_get_template(org_id))
+    tpl = _apply_salary_structure_to_template(tpl, org_id, salary_structure_id=salary_structure_id)
     return merge_template_overrides(tpl, template_overrides)
 
 
@@ -58,9 +150,10 @@ def preview_from_ctc(
     input_mode: str = "annual",
     template_overrides: dict | None = None,
     statutory_overrides: dict | None = None,
+    salary_structure_id: int | None = None,
 ) -> dict:
     """Full CTC breakup: earnings, employer costs, deductions, net."""
-    tpl = _org_template(organization_id, template_overrides)
+    tpl = _org_template(organization_id, template_overrides, salary_structure_id=salary_structure_id)
     stat = statutory_from_config(_get_statutory(organization_id))
     stat = merge_statutory_overrides(stat, statutory_overrides)
     result = compute_ctc_breakup(annual_ctc, tpl, stat)
@@ -78,9 +171,10 @@ def preview_from_gross_target(
     *,
     template_overrides: dict | None = None,
     statutory_overrides: dict | None = None,
+    salary_structure_id: int | None = None,
 ) -> dict:
     """HR enters in-hand monthly gross; system solves for CTC."""
-    tpl = _org_template(organization_id, template_overrides)
+    tpl = _org_template(organization_id, template_overrides, salary_structure_id=salary_structure_id)
     stat = statutory_from_config(_get_statutory(organization_id))
     stat = merge_statutory_overrides(stat, statutory_overrides)
     _, breakup = solve_annual_ctc_from_gross_target(monthly_gross_target, tpl, stat)
@@ -133,12 +227,13 @@ def apply_compensation_revision(
     generate_structure: bool = True,
     template_overrides: dict | None = None,
     statutory_overrides: dict | None = None,
+    salary_structure_id: int | None = None,
 ) -> EmployeeCompensation:
     org_id = employee.organization_id
     if not org_id:
         raise ValueError("Employee must belong to an organization.")
 
-    tpl = _org_template(org_id, template_overrides)
+    tpl = _org_template(org_id, template_overrides, salary_structure_id=salary_structure_id)
     stat = statutory_from_config(_get_statutory(org_id))
     stat = merge_statutory_overrides(stat, statutory_overrides)
 
@@ -197,7 +292,14 @@ def apply_compensation_revision(
     sync_payroll_profile_from_compensation(comp)
 
     if generate_structure:
-        generate_from_ctc(employee, annual, effective_from, template_overrides=template_overrides, statutory_overrides=statutory_overrides)
+        generate_from_ctc(
+            employee,
+            annual,
+            effective_from,
+            template_overrides=template_overrides,
+            statutory_overrides=statutory_overrides,
+            salary_structure_id=salary_structure_id,
+        )
 
     return comp
 
@@ -211,12 +313,19 @@ def generate_from_ctc(
     close_previous: bool = True,
     template_overrides: dict | None = None,
     statutory_overrides: dict | None = None,
+    salary_structure_id: int | None = None,
 ) -> list[EmployeeSalaryLine]:
     org_id = employee.organization_id
     if not org_id:
         raise ValueError("Employee must belong to an organization.")
 
-    breakup = preview_from_ctc(annual_ctc, org_id, template_overrides=template_overrides, statutory_overrides=statutory_overrides)
+    breakup = preview_from_ctc(
+        annual_ctc,
+        org_id,
+        template_overrides=template_overrides,
+        statutory_overrides=statutory_overrides,
+        salary_structure_id=salary_structure_id,
+    )
 
     if close_previous:
         day_before = effective_from - timedelta(days=1)
@@ -246,18 +355,31 @@ def generate_from_ctc(
             mode = SalaryCalculationMode.PERCENT_BASIC
             pct = Decimal(str(ln["percent"]))
 
-        line, _ = EmployeeSalaryLine.objects.update_or_create(
+        existing_qs = EmployeeSalaryLine.objects.filter(
             employee=employee,
             component=component,
             effective_from=effective_from,
-            defaults={
-                "calculation_mode": mode,
-                "monthly_amount": amount if mode == SalaryCalculationMode.FIXED else Decimal("0"),
-                "percent_of_basic": pct,
-                "effective_to": None,
-                "sort_order": order,
-            },
-        )
+        ).order_by("id")
+        line = existing_qs.first()
+        if line:
+            line.calculation_mode = mode
+            line.monthly_amount = amount if mode == SalaryCalculationMode.FIXED else Decimal("0")
+            line.percent_of_basic = pct
+            line.effective_to = None
+            line.sort_order = order
+            line.save()
+            existing_qs.exclude(pk=line.pk).delete()
+        else:
+            line = EmployeeSalaryLine.objects.create(
+                employee=employee,
+                component=component,
+                effective_from=effective_from,
+                calculation_mode=mode,
+                monthly_amount=amount if mode == SalaryCalculationMode.FIXED else Decimal("0"),
+                percent_of_basic=pct,
+                effective_to=None,
+                sort_order=order,
+            )
         created.append(line)
         order += 5
 

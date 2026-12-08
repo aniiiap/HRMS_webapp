@@ -368,6 +368,28 @@ class PayrollStatutoryConfig(models.Model):
         default=TaxRegime.NEW,
         help_text="Default tax regime for TDS when employee has not declared a choice.",
     )
+    tds_calculation_mode = models.CharField(
+        max_length=16,
+        choices=[
+            ("slab", "Income tax slabs (New / Old)"),
+            ("percent", "Flat % of monthly gross"),
+            ("fixed", "Fixed monthly ₹ amount"),
+        ],
+        default="slab",
+        help_text="How monthly TDS is computed when no per-employee override is set.",
+    )
+    tds_flat_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        help_text="Flat % of monthly gross deducted as TDS when mode is 'percent'.",
+    )
+    tds_fixed_monthly = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        help_text="Fixed monthly ₹ amount deducted as TDS when mode is 'fixed'.",
+    )
     standard_deduction_annual = models.DecimalField(
         max_digits=12,
         decimal_places=2,

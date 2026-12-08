@@ -157,7 +157,7 @@ export default function CreateStructurePanel({ organizationId, canEdit = true, o
     let cancelled = false
     ;(async () => {
       try {
-        const { data } = await api.get('/api/payroll/components/', { params: { organization: organizationId } })
+        const { data } = await api.get('/api/payroll/components/', { params: { organization: organizationId, nopaginate: 'true' } })
         if (!cancelled) setComponents(Array.isArray(data) ? data : data.results || [])
       } catch {
         if (!cancelled) setComponents([])
@@ -607,60 +607,62 @@ function ComponentAddPicker({ section, options, onSelect, onCreateComponent }) {
   const label = section === 'earning' ? 'earning' : 'deduction'
 
   return (
-    <div ref={rootRef} className="relative border-t border-slate-200 dark:border-slate-700">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/30"
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span>+ Add {label} component</span>
-        <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
-      </button>
+    <div ref={rootRef} className="border-t border-slate-200 dark:border-slate-700">
+      <div className="relative">
+        <button
+          type="button"
+          className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/30"
+          onClick={() => setOpen((v) => !v)}
+        >
+          <span>+ Add {label} component</span>
+          <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
+        </button>
 
-      {open && (
-        <div className="absolute left-0 top-full z-20 w-full min-w-[280px] rounded-b-lg border border-t-0 border-slate-200 bg-white shadow-lg dark:border-slate-600 dark:bg-slate-900">
-          <div className="border-b border-slate-100 p-2 dark:border-slate-700">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                autoFocus
-                className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-2 text-sm dark:border-slate-600 dark:bg-slate-800"
-                placeholder={`Search ${label} components…`}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+        {open && (
+          <div className="absolute left-0 top-full z-30 w-full min-w-[280px] rounded-b-lg border border-t-0 border-slate-200 bg-white shadow-lg dark:border-slate-600 dark:bg-slate-900">
+            <div className="border-b border-slate-100 p-2 dark:border-slate-700">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  autoFocus
+                  className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-2 text-sm dark:border-slate-600 dark:bg-slate-800"
+                  placeholder={`Search ${label} components…`}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
             </div>
-          </div>
-          <ul className="max-h-52 overflow-y-auto py-1">
-            {filtered.map((c) => {
-              const key = c.id || c.code
-              return (
-                <li key={key}>
-                  <button
-                    type="button"
-                    className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition ${
-                      hoverId === key ? 'bg-slate-100 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                    }`}
-                    onMouseEnter={() => setHoverId(key)}
-                    onMouseLeave={() => setHoverId(null)}
-                    onClick={() => pick(c)}
-                  >
-                    <span className="font-medium text-slate-800 dark:text-slate-200">{c.name}</span>
-                    {hoverId === key && (
-                      <span className="text-[10px] font-medium text-slate-400">Press to select</span>
-                    )}
-                  </button>
+            <ul className="max-h-52 overflow-y-auto py-1">
+              {filtered.map((c) => {
+                const key = c.id || c.code
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition ${
+                        hoverId === key ? 'bg-slate-100 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                      }`}
+                      onMouseEnter={() => setHoverId(key)}
+                      onMouseLeave={() => setHoverId(null)}
+                      onClick={() => pick(c)}
+                    >
+                      <span className="font-medium text-slate-800 dark:text-slate-200">{c.name}</span>
+                      {hoverId === key && (
+                        <span className="text-[10px] font-medium text-slate-400">Press to select</span>
+                      )}
+                    </button>
+                  </li>
+                )
+              })}
+              {filtered.length === 0 && (
+                <li className="px-3 py-4 text-center text-xs text-slate-500">
+                  {options.length === 0 ? 'All components already added.' : 'No match — try another search.'}
                 </li>
-              )
-            })}
-            {filtered.length === 0 && (
-              <li className="px-3 py-4 text-center text-xs text-slate-500">
-                {options.length === 0 ? 'All components already added.' : 'No match — try another search.'}
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
+              )}
+            </ul>
+          </div>
+        )}
+      </div>
 
       {onCreateComponent && (
         <button
@@ -695,8 +697,8 @@ function StructureTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-      <div className="bg-slate-100 px-3 py-2 text-xs font-bold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-700">
+      <div className="rounded-t-xl bg-slate-100 px-3 py-2 text-xs font-bold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-400">
         {title}
       </div>
       <div className="overflow-x-auto"><table className="min-w-full text-sm">

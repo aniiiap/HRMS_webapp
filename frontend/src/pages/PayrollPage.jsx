@@ -9,6 +9,7 @@ import EmployeePayslipPortal from '../components/payroll/EmployeePayslipPortal'
 import PayRegisterPanel from '../components/payroll/PayRegisterPanel'
 import PayRunsPanel from '../components/payroll/PayRunsPanel'
 import PayrollComponentsPanel from '../components/payroll/PayrollComponentsPanel'
+import PayrollCtcTemplatePanel from '../components/payroll/PayrollCtcTemplatePanel'
 import PayrollModuleShell from '../components/payroll/PayrollModuleShell'
 import PayrollWorkflowGuide from '../components/payroll/PayrollWorkflowGuide'
 import RunPayrollOverview from '../components/payroll/RunPayrollOverview'
@@ -150,7 +151,7 @@ export default function PayrollPage() {
   const loadComponents = useCallback(async () => {
     if (!orgId) return
     try {
-      const { data } = await api.get('/api/payroll/components/', { params: { organization: orgId } })
+      const { data } = await api.get('/api/payroll/components/', { params: { organization: orgId, nopaginate: 'true' } })
       setComponents(Array.isArray(data) ? data : data.results || [])
     } catch (err) {
       setError(messageFromError(err))
@@ -795,6 +796,7 @@ export default function PayrollPage() {
                 onSave={saveStatutory}
                 isPrivileged={isPrivileged}
               />
+              <PayrollCtcTemplatePanel organizationId={orgId} canEdit={isPrivileged} />
               <StatutoryConfigHistory key={statutory.updated_at} statutoryId={statutory.id} />
             </div>
           )}
@@ -869,25 +871,71 @@ export default function PayrollPage() {
             <form onSubmit={saveStatutory} className="card grid max-w-3xl gap-3 p-4">
               <h3 className="font-semibold">TDS &amp; income tax (FY 2025-26)</h3>
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                Default <strong>new regime</strong>: no TDS when taxable income is up to ₹12 lakh/year (Section 87A rebate).
-                Employees below ~₹12.75L gross typically see zero income tax. Old regime uses 80C/80D from approved declarations.
+                Choose standard <strong>income tax slabs</strong> (nil up to ₹12L under new regime), or deduct a{' '}
+                <strong>flat %</strong> or <strong>fixed monthly ₹ amount</strong> on all TDS-applicable employees.
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs">
-                  Standard deduction (annual)
-                  <input className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 dark:border-slate-600" value={statutory.standard_deduction_annual} onChange={(e) => setStatutory({ ...statutory, standard_deduction_annual: e.target.value })} />
-                </label>
-                <label className="text-xs">
-                  Default TDS regime
-                  <select className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 dark:border-slate-600" value={statutory.tds_regime} onChange={(e) => setStatutory({ ...statutory, tds_regime: e.target.value })}>
-                    <option value="new">New regime (FY26 — nil tax up to ₹12L taxable)</option>
-                    <option value="old">Old regime</option>
+                <label className="text-xs sm:col-span-2">
+                  TDS deduction rule
+                  <select
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 dark:border-slate-600"
+                    value={statutory.tds_calculation_mode || 'slab'}
+                    onChange={(e) => setStatutory({ ...statutory, tds_calculation_mode: e.target.value })}
+                  >
+                    <option value="slab">Income tax slabs (FY26 New / Old)</option>
+                    <option value="percent">Flat percentage (% of monthly gross)</option>
+                    <option value="fixed">Fixed monthly amount (₹)</option>
                   </select>
                 </label>
-                <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                  <input type="checkbox" checked={statutory.include_cess_on_tds_estimate} onChange={(e) => setStatutory({ ...statutory, include_cess_on_tds_estimate: e.target.checked })} />
-                  Include 4% health &amp; education cess on TDS estimate
-                </label>
+
+                {(statutory.tds_calculation_mode || 'slab') === 'slab' && (
+                  <>
+                    <label className="text-xs">
+                      Standard deduction (annual)
+                      <input className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 dark:border-slate-600" value={statutory.standard_deduction_annual} onChange={(e) => setStatutory({ ...statutory, standard_deduction_annual: e.target.value })} />
+                    </label>
+                    <label className="text-xs">
+                      Default TDS regime
+                      <select className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1 dark:border-slate-600" value={statutory.tds_regime} onChange={(e) => setStatutory({ ...statutory, tds_regime: e.target.value })}>
+                        <option value="new">New regime (FY26 — nil tax up to ₹12L taxable)</option>
+                        <option value="old">Old regime</option>
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                      <input type="checkbox" checked={statutory.include_cess_on_tds_estimate} onChange={(e) => setStatutory({ ...statutory, include_cess_on_tds_estimate: e.target.checked })} />
+                      Include 4% health &amp; education cess on TDS estimate
+                    </label>
+                  </>
+                )}
+
+                {statutory.tds_calculation_mode === 'percent' && (
+                  <label className="text-xs sm:col-span-2">
+                    Flat TDS percentage (% of monthly gross, e.g. 1 or 10)
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 dark:border-slate-600"
+                      value={statutory.tds_flat_percent ?? '0.00'}
+                      onChange={(e) => setStatutory({ ...statutory, tds_flat_percent: e.target.value })}
+                    />
+                  </label>
+                )}
+
+                {statutory.tds_calculation_mode === 'fixed' && (
+                  <label className="text-xs sm:col-span-2">
+                    Fixed monthly TDS amount (₹)
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 dark:border-slate-600"
+                      value={statutory.tds_fixed_monthly ?? '0.00'}
+                      onChange={(e) => setStatutory({ ...statutory, tds_fixed_monthly: e.target.value })}
+                    />
+                  </label>
+                )}
               </div>
               <button type="submit" className="btn-primary w-fit" disabled={!isPrivileged}>
                 Save TDS settings

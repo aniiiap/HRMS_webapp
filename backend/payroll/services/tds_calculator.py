@@ -136,6 +136,38 @@ def monthly_tds_estimate(
     return _q(annual_tax / Decimal("12"))
 
 
+def compute_configured_tds(
+    statutory,
+    *,
+    taxable_monthly: Decimal,
+    gross_monthly: Decimal,
+    pt_monthly: Decimal = Decimal("0"),
+    regime: str | None = None,
+    chapter_vi_a_annual: Decimal = Decimal("0"),
+) -> Decimal:
+    """Compute monthly TDS using the organization's configured rule (slab, flat %, or fixed ₹)."""
+    mode = getattr(statutory, "tds_calculation_mode", "slab") or "slab"
+    if mode == "percent":
+        pct = Decimal(str(getattr(statutory, "tds_flat_percent", 0) or 0))
+        if pct <= 0 or gross_monthly <= 0:
+            return Decimal("0")
+        return _q(gross_monthly * pct / Decimal("100"))
+    if mode == "fixed":
+        fixed = Decimal(str(getattr(statutory, "tds_fixed_monthly", 0) or 0))
+        return _q(max(Decimal("0"), fixed))
+
+    effective_regime = regime or getattr(statutory, "tds_regime", TaxRegime.NEW)
+    pt_annual = _q(pt_monthly * Decimal("12")) if pt_monthly else Decimal("0")
+    return monthly_tds_estimate(
+        taxable_monthly,
+        regime=effective_regime,
+        standard_deduction_annual=getattr(statutory, "standard_deduction_annual", None),
+        chapter_vi_a_annual=chapter_vi_a_annual if effective_regime == TaxRegime.OLD else Decimal("0"),
+        professional_tax_annual=pt_annual,
+        include_cess=bool(getattr(statutory, "include_cess_on_tds_estimate", True)),
+    )
+
+
 def gross_annual_zero_tds_threshold(regime: str = TaxRegime.NEW) -> Decimal:
     """Approximate annual gross above which TDS typically starts (after std deduction)."""
     if regime == TaxRegime.NEW:
