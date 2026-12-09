@@ -17,6 +17,7 @@ import EmployeeCompensationSection from '../components/payroll/EmployeeCompensat
 import SalaryStructureBuilder from '../components/payroll/SalaryStructureBuilder'
 import EmployeeAssetsTab from '../components/employee/EmployeeAssetsTab'
 import IDCardPreview from '../components/employee/IDCardPreview'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
 
 const TABS = [
   { id: 'profile', label: 'Personal' },
@@ -50,10 +51,27 @@ export default function EmployeeProfilePage() {
   const [leaveBalance, setLeaveBalance] = useState(null)
   const [editForm, setEditForm] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [resettingFace, setResettingFace] = useState(false)
+  const [showResetFaceModal, setShowResetFaceModal] = useState(false)
 
   const canEditPayroll = isPrivileged
   const canEditProfile = (isPrivileged && employee?.role !== 'admin') || user?.email === employee?.email
   const canUploadDocs = isPrivileged || (user?.email === employee?.email)
+
+  const handleResetFace = async () => {
+    if (!employee?.id || resettingFace) return
+    setResettingFace(true)
+    try {
+      await api.post('/api/attendance/reset-face/', { employee_id: employee.id })
+      setEmployee((prev) => (prev ? { ...prev, face_enrolled: false, face_enrolled_at: null } : prev))
+      setShowResetFaceModal(false)
+      toast.success('Face enrollment reset. Employee can now re-enroll on next punch.')
+    } catch (err) {
+      toast.error(messageFromError(err))
+    } finally {
+      setResettingFace(false)
+    }
+  }
 
   const handleDocUpload = async (file) => {
     try {
@@ -215,16 +233,30 @@ export default function EmployeeProfilePage() {
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
         {/* Kredily-style header */}
         <div className="bg-gradient-to-r from-slate-900 via-[#1e3a5f] to-slate-800 px-4 py-4 text-white md:px-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-bold md:text-2xl">{fullName}</h1>
-            <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono text-xs text-white/90">
-              {employee.employee_code}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-xl font-bold md:text-2xl">{fullName}</h1>
+                <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono text-xs text-white/90">
+                  {employee.employee_code}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-white/70">
+                {employee.designation || 'Employee'}
+                {employee.department ? ` · ${employee.department}` : ''}
+              </p>
+            </div>
+            {isPrivileged && employee.face_enrolled && (
+              <button
+                type="button"
+                onClick={() => setShowResetFaceModal(true)}
+                disabled={resettingFace}
+                className="rounded-xl bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25 disabled:opacity-60"
+              >
+                {resettingFace ? 'Resetting Face...' : 'Reset Face'}
+              </button>
+            )}
           </div>
-          <p className="mt-1 text-sm text-white/70">
-            {employee.designation || 'Employee'}
-            {employee.department ? ` · ${employee.department}` : ''}
-          </p>
         </div>
 
         {/* Tab navigation */}
@@ -314,6 +346,19 @@ export default function EmployeeProfilePage() {
           </div>
         </div>
       </div>
+
+      {showResetFaceModal && (
+        <ConfirmDialog
+          title="Reset Enrolled Face"
+          message={`Reset enrolled face for ${fullName}? They will be asked to enroll a new face on their next Clock In or Clock Out.`}
+          confirmLabel={resettingFace ? 'Resetting...' : 'Reset Face'}
+          destructive
+          onConfirm={handleResetFace}
+          onCancel={() => {
+            if (!resettingFace) setShowResetFaceModal(false)
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -291,6 +291,14 @@ export default function AttendanceRuleEditForm({
               hint="Employees must punch within the office geofence configured under location settings."
             />
 
+            <SectionBar title="Face verification" />
+            <Toggle
+              label="Require face verification on clock-in / clock-out"
+              checked={form.require_face_clock_in}
+              onChange={(v) => setForm({ ...form, require_face_clock_in: v })}
+              hint="Employees must verify their face with live camera + liveness check when punching on web."
+            />
+
             <SectionBar title="Monthly anomaly regularization & deductions" />
             <Toggle
               label="Limit monthly anomaly regularizations"

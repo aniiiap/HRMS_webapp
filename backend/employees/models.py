@@ -60,6 +60,10 @@ class Organization(models.Model):
         default=3, 
         help_text="Max days in the past an employee can request an attendance correction."
     )
+    require_face_clock_in = models.BooleanField(
+        default=False,
+        help_text="Require live face verification on web clock-in and clock-out for all employees in this organization.",
+    )
     auto_delete_old_audit_logs = models.BooleanField(
         default=False,
         help_text="When enabled, automatically deletes activity history logs older than the current month.",
@@ -146,6 +150,12 @@ class Employee(models.Model):
         related_name="direct_reports",
     )
     profile_image = models.ImageField(upload_to="profiles/", blank=True, null=True)
+    face_descriptor = models.JSONField(
+        null=True,
+        blank=True,
+        help_text="128-d face embedding vector for face-verified attendance.",
+    )
+    face_enrolled_at = models.DateTimeField(null=True, blank=True)
     blood_group = models.CharField(max_length=5, blank=True)
     emergency_contact = models.CharField(max_length=32, blank=True)
     custom_fields_data = models.JSONField(default=dict, blank=True, help_text="Key-value pairs matching custom_employee_fields in Organization")
@@ -268,6 +278,10 @@ class ShiftTemplate(models.Model):
     enable_geofencing = models.BooleanField(
         default=True,
         help_text="Require employees on this rule to punch within office geofence.",
+    )
+    require_face_clock_in = models.BooleanField(
+        default=False,
+        help_text="Require live face verification on web clock-in and clock-out.",
     )
     enable_monthly_anomaly_limit = models.BooleanField(
         default=False,

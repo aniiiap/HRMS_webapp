@@ -190,6 +190,9 @@ export default function AttendanceRuleDetailView({
             <SectionBar title="Geo fencing" />
             <ToggleRead label="Enable geo fencing" on={rule.enable_geofencing} />
 
+            <SectionBar title="Face verification" />
+            <ToggleRead label="Require face verification on clock-in / clock-out" on={rule.require_face_clock_in} />
+
             <SectionBar title="Summary" />
             <FieldRow label="Night shift (crosses midnight)" value={yesNo(rule.is_night_shift)} />
             <FieldRow label="Employees on this rule" value={String(rule.employee_count ?? 0)} />

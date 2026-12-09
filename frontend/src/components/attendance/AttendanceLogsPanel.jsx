@@ -501,10 +501,34 @@ export default function AttendanceLogsPanel({
                     </td>
                     <td className="px-4 py-3"><StatusBadge code={r.status_code} /></td>
                     <td className="px-4 py-3">
-                      {formatTime(r.check_in)}
+                      <div className="flex items-center gap-2">
+                        {r.check_in && r.check_in_photo && (
+                          <button
+                            type="button"
+                            onClick={() => setDetailRow(r)}
+                            title="Clock-in face photo"
+                            className="shrink-0 rounded-full ring-2 ring-emerald-500/60 transition hover:scale-105"
+                          >
+                            <img src={r.check_in_photo} alt="In face" className="h-7 w-7 rounded-full object-cover" />
+                          </button>
+                        )}
+                        <span>{formatTime(r.check_in)}</span>
+                      </div>
                     </td>
                     <td className="px-4 py-3">
-                      {formatTime(r.check_out)}
+                      <div className="flex items-center gap-2">
+                        {r.check_out && r.check_out_photo && (
+                          <button
+                            type="button"
+                            onClick={() => setDetailRow(r)}
+                            title="Clock-out face photo"
+                            className="shrink-0 rounded-full ring-2 ring-sky-500/60 transition hover:scale-105"
+                          >
+                            <img src={r.check_out_photo} alt="Out face" className="h-7 w-7 rounded-full object-cover" />
+                          </button>
+                        )}
+                        <span>{formatTime(r.check_out)}</span>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
@@ -643,6 +667,30 @@ export default function AttendanceLogsPanel({
                 <div className="flex justify-between"><dt className="text-slate-500">Anomaly</dt><dd className="capitalize">{detailRow.anomaly.replace(/_/g, ' ')}</dd></div>
               )}
             </dl>
+            {((detailRow.check_in && detailRow.check_in_photo) || (detailRow.check_out && detailRow.check_out_photo)) && (
+              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                {detailRow.check_in && detailRow.check_in_photo && (
+                  <div className="text-center">
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Clock-In Face</p>
+                    <img
+                      src={detailRow.check_in_photo}
+                      alt="Clock-in face"
+                      className="mx-auto h-24 w-24 rounded-full border-2 border-emerald-500/60 object-cover shadow-sm"
+                    />
+                  </div>
+                )}
+                {detailRow.check_out && detailRow.check_out_photo && (
+                  <div className="text-center">
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Clock-Out Face</p>
+                    <img
+                      src={detailRow.check_out_photo}
+                      alt="Clock-out face"
+                      className="mx-auto h-24 w-24 rounded-full border-2 border-sky-500/60 object-cover shadow-sm"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

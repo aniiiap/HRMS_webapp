@@ -37,6 +37,7 @@ class ShiftRuleSettings:
     enable_monthly_anomaly_limit: bool = False
     max_monthly_anomaly_limit: int = 2
     deduct_half_day_on_excess_anomaly: bool = False
+    require_face_clock_in: bool = False
 
 
 def resolve_shift_rule(employee, on_date=None) -> ShiftRuleSettings:
@@ -114,6 +115,8 @@ def resolve_shift_rule(employee, on_date=None) -> ShiftRuleSettings:
             return default
         return getattr(template, attr, default)
 
+    org_face = bool(getattr(getattr(employee, "organization", None), "require_face_clock_in", False))
+
     return ShiftRuleSettings(
         shift_start=shift_start,
         shift_end=shift_end,
@@ -142,6 +145,7 @@ def resolve_shift_rule(employee, on_date=None) -> ShiftRuleSettings:
         enable_monthly_anomaly_limit=bool(enable_limit),
         max_monthly_anomaly_limit=int(max_limit or 2),
         deduct_half_day_on_excess_anomaly=bool(deduct_half),
+        require_face_clock_in=bool(tpl("require_face_clock_in", False)) or org_face,
     )
 
 

@@ -115,6 +115,20 @@ class AttendanceViewSet(viewsets.ModelViewSet):
             self.throttle_scope = "attendance_read"
         return super().get_throttles()
 
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        update_fields = []
+        if not instance.check_in and (instance.check_in_face_verified or instance.check_in_photo):
+            instance.check_in_face_verified = False
+            instance.check_in_photo = ""
+            update_fields.extend(["check_in_face_verified", "check_in_photo"])
+        if not instance.check_out and (instance.check_out_face_verified or instance.check_out_photo):
+            instance.check_out_face_verified = False
+            instance.check_out_photo = ""
+            update_fields.extend(["check_out_face_verified", "check_out_photo"])
+        if update_fields:
+            instance.save(update_fields=update_fields)
+
     def _build_monthly_used_map(self, items):
         if not items:
             return {}
@@ -209,6 +223,79 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         ser.is_valid(raise_exception=True)
         att = ser.save()
         return Response(AttendanceSerializer(att).data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["get"], url_path="face-status")
+    def face_status(self, request):
+        profile = getattr(request.user, "employee_profile", None)
+        if not profile:
+            return Response(
+                {"require_face_clock_in": False, "face_enrolled": False, "face_enrolled_at": None},
+                status=status.HTTP_200_OK,
+            )
+        from .rule_settings import resolve_shift_rule
+        settings = resolve_shift_rule(profile)
+        return Response(
+            {
+                "require_face_clock_in": bool(settings.require_face_clock_in),
+                "face_enrolled": bool(profile.face_descriptor),
+                "face_enrolled_at": profile.face_enrolled_at,
+                "face_descriptor": profile.face_descriptor,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=False, methods=["post"], url_path="enroll-face")
+    def enroll_face(self, request):
+        profile = getattr(request.user, "employee_profile", None)
+        if not profile:
+            return Response({"error": "No employee profile linked."}, status=status.HTTP_400_BAD_REQUEST)
+        user = request.user
+        if profile.face_descriptor and not (user.is_superuser or user.role in (UserRole.ADMIN, UserRole.HR)):
+            return Response(
+                {"detail": "Face is already enrolled. Contact HR or Admin to reset it."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        from .face_verification import validate_face_descriptor
+        descriptor = validate_face_descriptor(request.data.get("face_descriptor"))
+        profile.face_descriptor = descriptor
+        profile.face_enrolled_at = timezone.now()
+        profile.save(update_fields=["face_descriptor", "face_enrolled_at"])
+        return Response(
+            {
+                "face_enrolled": True,
+                "face_enrolled_at": profile.face_enrolled_at,
+                "face_descriptor": profile.face_descriptor,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=False, methods=["post"], url_path="reset-face")
+    def reset_face(self, request):
+        user = request.user
+        if not (user.is_superuser or user.role in (UserRole.ADMIN, UserRole.HR)):
+            return Response(
+                {"detail": "Only HR or Admin can reset enrolled faces."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        employee_id = request.data.get("employee_id")
+        if employee_id:
+            employee_qs = Employee.objects.all()
+            if not user.is_superuser:
+                employee_qs = filter_employees_by_org(
+                    employee_qs,
+                    organization_id_from_request(request),
+                )
+            emp = employee_qs.filter(pk=employee_id).first()
+            if not emp:
+                return Response({"error": "Employee not found."}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            emp = getattr(user, "employee_profile", None)
+            if not emp:
+                return Response({"error": "No employee profile linked."}, status=status.HTTP_400_BAD_REQUEST)
+        emp.face_descriptor = None
+        emp.face_enrolled_at = None
+        emp.save(update_fields=["face_descriptor", "face_enrolled_at"])
+        return Response({"face_enrolled": False, "face_enrolled_at": None}, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["get"], permission_classes=[permissions.IsAuthenticated, IsManagerOrAbove])
     def heatmap(self, request):
@@ -509,6 +596,10 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                     "status_code": status_code,
                     "check_in": att.check_in if att else None,
                     "check_out": att.check_out if att else None,
+                    "check_in_photo": att.check_in_photo if (att and att.check_in) else "",
+                    "check_out_photo": att.check_out_photo if (att and att.check_out) else "",
+                    "check_in_face_verified": bool(att.check_in_face_verified) if att else False,
+                    "check_out_face_verified": bool(att.check_out_face_verified) if att else False,
                     "anomaly": anomaly,
                     "notes": att.notes if att else "",
                     "shift_start_time": shift_start_time,

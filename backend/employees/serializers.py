@@ -37,6 +37,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "custom_employee_fields",
             "profile_self_service_enabled",
             "attendance_anomaly_backdate_days",
+            "require_face_clock_in",
             "auto_delete_old_audit_logs",
             "allowed_pages",
         )
@@ -103,6 +104,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
     shift_template_name = serializers.CharField(source="shift_template.name", read_only=True)
     organization_name = serializers.CharField(source="organization.name", read_only=True, allow_null=True)
     organization_logo = serializers.ImageField(source="organization.company_logo", read_only=True, allow_null=True)
+    face_enrolled = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
@@ -144,6 +146,8 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "blood_group",
             "emergency_contact",
             "custom_fields_data",
+            "face_enrolled",
+            "face_enrolled_at",
         )
         read_only_fields = (
             "id",
@@ -157,7 +161,12 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "shift_template_name",
             "organization_name",
             "organization_logo",
+            "face_enrolled",
+            "face_enrolled_at",
         )
+
+    def get_face_enrolled(self, obj):
+        return bool(obj.face_descriptor)
 
     def get_manager_name(self, obj):
         m = obj.manager
@@ -427,6 +436,7 @@ class ShiftTemplateSerializer(serializers.ModelSerializer):
             "enable_ip_restriction",
             "allowed_ip_addresses",
             "enable_geofencing",
+            "require_face_clock_in",
             "enable_monthly_anomaly_limit",
             "max_monthly_anomaly_limit",
             "deduct_half_day_on_excess_anomaly",

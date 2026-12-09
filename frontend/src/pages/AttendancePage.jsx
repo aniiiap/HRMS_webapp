@@ -9,10 +9,12 @@ import AttendanceRulesPanel from '../components/attendance/AttendanceRulesPanel'
 import AttendanceLogsPanel from '../components/attendance/AttendanceLogsPanel'
 import AttendanceSettingsPanel from '../components/attendance/AttendanceSettingsPanel'
 import AuditLogPanel from '../components/AuditLogPanel'
+import FaceClockModal from '../components/attendance/FaceClockModal'
 import Pagination from '../components/Pagination'
 import { useAuth } from '../context/AuthContext'
 
 import { captureLocation } from '../utils/geolocation'
+import { loadFaceModels } from '../utils/faceApi'
 
 function AnomalyLimitBadge({ limit = 2, deductHalfDay = false }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -208,6 +210,9 @@ export default function AttendancePage() {
 
   const [orgConfig, setOrgConfig] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [faceStatus, setFaceStatus] = useState(null)
+  const [faceModal, setFaceModal] = useState({ open: false, mode: 'verify', punchType: null })
+  const locationPromiseRef = useRef(null)
 
   async function load() {
     setLoading(true)
@@ -254,14 +259,32 @@ export default function AttendancePage() {
     }
   }
 
-  useEffect(() => { void load() }, [isManagerPlus, month, year])
+  useEffect(() => {
+    void load()
+    api.get('/api/attendance/face-status/')
+      .then((res) => {
+        setFaceStatus(res.data)
+        if (res.data?.require_face_clock_in) {
+          void loadFaceModels().catch(() => {})
+        }
+      })
+      .catch(() => {})
+  }, [isManagerPlus, month, year])
 
-  async function punch(type) {
-    const toastId = toast.loading('Acquiring high-accuracy location...')
+  async function getCurrentFaceStatus() {
+    const { data } = await api.get('/api/attendance/face-status/', { params: { _t: Date.now() } })
+    setFaceStatus(data)
+    return data
+  }
+
+  async function submitPunch(type, facePayload = {}) {
+    const toastId = toast.loading('Completing punch...')
     try {
-      const location = await captureLocation()
-      toast.loading('Clocking in...', { id: toastId })
-      const { data } = await api.post(`/api/attendance/${type}/`, location)
+      const locPromise = locationPromiseRef.current || captureLocation()
+      locationPromiseRef.current = null
+      const location = await locPromise
+      toast.loading(type === 'check_in' ? 'Clocking in...' : 'Clocking out...', { id: toastId })
+      const { data } = await api.post(`/api/attendance/${type}/`, { ...location, ...facePayload })
       setRows((prev) => {
         const next = [...prev]
         const idx = next.findIndex((r) => r.id === data.id)
@@ -277,6 +300,51 @@ export default function AttendancePage() {
     } catch (err) {
       toast.error(messageFromError(err), { id: toastId })
       setError(messageFromError(err))
+      throw err
+    } finally {
+      locationPromiseRef.current = null
+    }
+  }
+
+  async function punch(type) {
+    if (type === 'check_in' && today?.check_in) {
+      toast.error('Already checked in today.')
+      return
+    }
+    if (type === 'check_out' && !today?.check_in) {
+      toast.error('Check in first.')
+      return
+    }
+    if (type === 'check_out' && today?.check_out) {
+      toast.error('Already checked out today.')
+      return
+    }
+
+    let currentFaceStatus = faceStatus
+    if (currentFaceStatus === null) {
+      try {
+        currentFaceStatus = await getCurrentFaceStatus()
+      } catch {
+        // Keep null; server still enforces rule if enabled.
+      }
+    } else {
+      void getCurrentFaceStatus().catch(() => {})
+    }
+
+    if (currentFaceStatus?.require_face_clock_in) {
+      locationPromiseRef.current = captureLocation()
+      locationPromiseRef.current.catch(() => {})
+      setFaceModal({
+        open: true,
+        mode: currentFaceStatus.face_enrolled ? 'verify' : 'enroll',
+        punchType: type,
+      })
+      return
+    }
+    try {
+      await submitPunch(type)
+    } catch {
+      // Error already surfaced via toast and state
     }
   }
 
@@ -573,7 +641,13 @@ export default function AttendancePage() {
     })
   }
 
-  const today = useMemo(() => rows.find((r) => r.date === dayjs().format('YYYY-MM-DD')), [rows])
+  const today = useMemo(() => {
+    const todayStr = dayjs().format('YYYY-MM-DD')
+    return (
+      rows.find((r) => r.check_in && !r.check_out && dayjs().diff(dayjs(r.check_in), 'hour') < 16) ||
+      rows.find((r) => r.date === todayStr)
+    )
+  }, [rows])
   const filteredHeatmapRows = useMemo(() => {
     const base = heatmap?.rows || []
     if (!q) return base
@@ -1080,7 +1154,22 @@ export default function AttendancePage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Attendance</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {faceStatus?.require_face_clock_in && (
+            faceStatus.face_enrolled ? (
+              <span className="inline-flex items-center rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800/60">
+                Face Enrolled
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setFaceModal({ open: true, mode: 'enroll', punchType: null })}
+              >
+                Enroll Face
+              </button>
+            )
+          )}
           <button className="btn-primary" onClick={() => void punch('check_in')}>Clock in</button>
           <button className="btn-secondary" onClick={() => void punch('check_out')}>Clock out</button>
         </div>
@@ -1455,6 +1544,15 @@ export default function AttendancePage() {
           </tbody>
         </table>
       </div>
+      <FaceClockModal
+        open={faceModal.open}
+        mode={faceModal.mode}
+        punchType={faceModal.punchType}
+        enrolledDescriptor={faceStatus?.face_descriptor}
+        onClose={() => setFaceModal({ open: false, mode: 'verify', punchType: null })}
+        onEnrolled={(data) => setFaceStatus((prev) => ({ ...(prev || {}), ...data }))}
+        onVerified={(facePayload) => submitPunch(faceModal.punchType, facePayload)}
+      />
     </div>
   )
 }

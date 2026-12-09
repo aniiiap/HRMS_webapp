@@ -11,9 +11,11 @@ import {
   UserMinus,
   UserPlus,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Link } from 'react-router-dom'
+import FaceClockModal from '../components/attendance/FaceClockModal'
+import { loadFaceModels } from '../utils/faceApi'
 import {
   Bar,
   BarChart,
@@ -338,23 +340,18 @@ export default function DashboardPage() {
           setData(res.data)
         } else {
           const today = dayjs().format('YYYY-MM-DD')
+          const attParams = { ordering: '-date', page_size: 5 }
+          if (user?.employee_id) attParams.employee = user.employee_id
           const [dashboardRes, attRes] = await Promise.all([
             api.get(endpoint),
-            api.get('/api/attendance/', { params: { ordering: '-date', limit: 5 } }),
+            api.get('/api/attendance/', { params: attParams }),
           ])
           setData(dashboardRes.data)
-          const rows = Array.isArray(attRes.data) ? attRes.data : attRes.data?.results || []
-          let activeAtt = null
-          if (rows.length > 0) {
-            const first = rows[0]
-            const hoursSinceCheckIn = first.check_in ? dayjs().diff(dayjs(first.check_in), 'hour') : 0
-            if (first.check_in && !first.check_out && hoursSinceCheckIn < 16) {
-              activeAtt = first
-            } else if (first.date === today) {
-              activeAtt = first
-            }
-          }
-          setTodayAttendance(activeAtt)
+          const rawRows = Array.isArray(attRes.data) ? attRes.data : attRes.data?.results || []
+          const rows = user?.employee_id ? rawRows.filter((r) => r.employee === user.employee_id) : rawRows
+          const openAtt = rows.find((r) => r.check_in && !r.check_out && dayjs().diff(dayjs(r.check_in), 'hour') < 16)
+          const todayRow = rows.find((r) => r.date === today)
+          setTodayAttendance(openAtt || todayRow || null)
         }
       } catch (err) {
         setError(messageFromError(err))
@@ -367,7 +364,7 @@ export default function DashboardPage() {
       void load()
     }, 60000)
     return () => clearInterval(timer)
-  }, [isPrivileged, user?.organization_id])
+  }, [isPrivileged, user?.organization_id, user?.employee_id])
 
   const firstName = user?.first_name || 'there'
   const teamPulse = data?.team_pulse
@@ -384,18 +381,98 @@ export default function DashboardPage() {
   const notifications = data?.notifications || []
 
 
-  async function punch(type) {
+  const [faceStatus, setFaceStatus] = useState(null)
+  const [faceModal, setFaceModal] = useState({ open: false, mode: 'verify', punchType: null })
+  const locationPromiseRef = useRef(null)
+
+  useEffect(() => {
+    if (!isPrivileged) {
+      api.get('/api/attendance/face-status/')
+        .then((res) => {
+          setFaceStatus(res.data)
+          if (res.data?.require_face_clock_in) {
+            void loadFaceModels().catch(() => {})
+          }
+        })
+        .catch(() => {})
+    }
+  }, [isPrivileged])
+
+  async function getCurrentFaceStatus() {
+    const { data } = await api.get('/api/attendance/face-status/', { params: { _t: Date.now() } })
+    setFaceStatus(data)
+    return data
+  }
+
+  async function submitPunch(type, facePayload = {}) {
     setPunchLoading(type)
     try {
-      const location = await captureLocation()
-      const { data: attendanceRow } = await api.post(`/api/attendance/${type}/`, location)
+      const locPromise = locationPromiseRef.current || captureLocation()
+      locationPromiseRef.current = null
+      const location = await locPromise
+      const { data: attendanceRow } = await api.post(`/api/attendance/${type}/`, { ...location, ...facePayload })
       toast.success(type === 'check_in' ? 'Clocked in successfully.' : 'Clocked out successfully.')
       setTodayAttendance(attendanceRow)
       void api.get('/api/reports/me/').then((res) => setData(res.data)).catch(() => {})
     } catch (err) {
       toast.error(messageFromError(err))
+      if (user?.employee_id) {
+        void api.get('/api/attendance/', { params: { ordering: '-date', page_size: 5, employee: user.employee_id } })
+          .then((res) => {
+            const rawRows = Array.isArray(res.data) ? res.data : res.data?.results || []
+            const today = dayjs().format('YYYY-MM-DD')
+            const openAtt = rawRows.find((r) => r.check_in && !r.check_out && dayjs().diff(dayjs(r.check_in), 'hour') < 16)
+            const todayRow = rawRows.find((r) => r.date === today)
+            setTodayAttendance(openAtt || todayRow || null)
+          })
+          .catch(() => {})
+      }
+      throw err
     } finally {
+      locationPromiseRef.current = null
       setPunchLoading('')
+    }
+  }
+
+  async function punch(type) {
+    if (type === 'check_in' && todayAttendance?.check_in) {
+      toast.error('Already checked in today.')
+      return
+    }
+    if (type === 'check_out' && !todayAttendance?.check_in) {
+      toast.error('Check in first.')
+      return
+    }
+    if (type === 'check_out' && todayAttendance?.check_out) {
+      toast.error('Already checked out today.')
+      return
+    }
+
+    let currentFaceStatus = faceStatus
+    if (currentFaceStatus === null) {
+      try {
+        currentFaceStatus = await getCurrentFaceStatus()
+      } catch {
+        // Keep null; server still enforces rule if enabled.
+      }
+    } else {
+      void getCurrentFaceStatus().catch(() => {})
+    }
+
+    if (currentFaceStatus?.require_face_clock_in) {
+      locationPromiseRef.current = captureLocation()
+      locationPromiseRef.current.catch(() => {})
+      setFaceModal({
+        open: true,
+        mode: currentFaceStatus.face_enrolled ? 'verify' : 'enroll',
+        punchType: type,
+      })
+      return
+    }
+    try {
+      await submitPunch(type)
+    } catch {
+      // Error already surfaced via toast
     }
   }
 
@@ -461,9 +538,35 @@ export default function DashboardPage() {
               Clock out
             </button>
           </div>
-          <div className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-xs">
-            Today: In {todayAttendance?.check_in ? dayjs(todayAttendance.check_in).format('HH:mm') : '-'} | Out {todayAttendance?.check_out ? dayjs(todayAttendance.check_out).format('HH:mm') : '-'}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs">
+            <span>
+              Today: In {todayAttendance?.check_in ? dayjs(todayAttendance.check_in).format('HH:mm') : '-'} | Out {todayAttendance?.check_out ? dayjs(todayAttendance.check_out).format('HH:mm') : '-'}
+            </span>
+            {faceStatus?.require_face_clock_in && (
+              faceStatus.face_enrolled ? (
+                <span className="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-100 ring-1 ring-emerald-300/30">
+                  Face Enrolled
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setFaceModal({ open: true, mode: 'enroll', punchType: null })}
+                  className="rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/25"
+                >
+                  Enroll Face
+                </button>
+              )
+            )}
           </div>
+          <FaceClockModal
+            open={faceModal.open}
+            mode={faceModal.mode}
+            punchType={faceModal.punchType}
+            enrolledDescriptor={faceStatus?.face_descriptor}
+            onClose={() => setFaceModal({ open: false, mode: 'verify', punchType: null })}
+            onEnrolled={(resData) => setFaceStatus((prev) => ({ ...(prev || {}), ...resData }))}
+            onVerified={(facePayload) => submitPunch(faceModal.punchType, facePayload)}
+          />
         </div>
         {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">{error}</div>}
         {loading && <PageSkeleton rows={5} />}

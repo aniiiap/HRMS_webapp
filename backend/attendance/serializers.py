@@ -104,6 +104,10 @@ class AttendanceSerializer(serializers.ModelSerializer):
             "date",
             "check_in",
             "check_out",
+            "check_in_face_verified",
+            "check_out_face_verified",
+            "check_in_photo",
+            "check_out_photo",
             "notes",
             "created_at",
             "updated_at",
@@ -316,6 +320,8 @@ class CheckInSerializer(serializers.Serializer):
     latitude = serializers.FloatField(required=False)
     longitude = serializers.FloatField(required=False)
     device = serializers.ChoiceField(choices=["mobile", "web"], required=False, default="web")
+    face_descriptor = serializers.ListField(child=serializers.FloatField(), required=False, allow_null=True)
+    face_photo = serializers.CharField(required=False, allow_blank=True, default="")
 
     def validate(self, attrs):
         employee: Employee = self.context["employee"]
@@ -323,20 +329,36 @@ class CheckInSerializer(serializers.Serializer):
         return attrs
 
     def save(self, **kwargs):
+        from .face_verification import upload_face_snapshot, verify_face_for_employee
+
         employee: Employee = self.context["employee"]
         validate_location_policy(employee, self.validated_data.get("latitude"), self.validated_data.get("longitude"))
+        face_ok = verify_face_for_employee(
+            employee,
+            self.validated_data.get("face_descriptor"),
+            self.validated_data.get("device", "web"),
+        )
         
         settings = resolve_shift_rule(employee)
         today = timezone.localdate()
-        
+
         if settings.is_night_shift and timezone.localtime().hour < 12:
-            today = today - timedelta(days=1)
-            
+            yesterday = today - timedelta(days=1)
+            yesterday_att = Attendance.objects.filter(employee=employee, date=yesterday).first()
+            if not (yesterday_att and yesterday_att.check_in and yesterday_att.check_out):
+                today = yesterday
+
         att, _ = Attendance.objects.get_or_create(employee=employee, date=today)
         if att.check_in:
             raise serializers.ValidationError({"detail": "Already checked in today."})
         att.check_in = timezone.now()
         att.notes = self.validated_data.get("notes", "")
+        if face_ok:
+            att.check_in_face_verified = True
+            att.check_in_photo = upload_face_snapshot(self.validated_data.get("face_photo"), employee.id, "in")
+        else:
+            att.check_in_face_verified = False
+            att.check_in_photo = ""
         att.save()
         return att
 
@@ -346,6 +368,8 @@ class CheckOutSerializer(serializers.Serializer):
     latitude = serializers.FloatField(required=False)
     longitude = serializers.FloatField(required=False)
     device = serializers.ChoiceField(choices=["mobile", "web"], required=False, default="web")
+    face_descriptor = serializers.ListField(child=serializers.FloatField(), required=False, allow_null=True)
+    face_photo = serializers.CharField(required=False, allow_blank=True, default="")
 
     def validate(self, attrs):
         employee: Employee = self.context["employee"]
@@ -353,8 +377,15 @@ class CheckOutSerializer(serializers.Serializer):
         return attrs
 
     def save(self, **kwargs):
+        from .face_verification import upload_face_snapshot, verify_face_for_employee
+
         employee: Employee = self.context["employee"]
         validate_location_policy(employee, self.validated_data.get("latitude"), self.validated_data.get("longitude"))
+        face_ok = verify_face_for_employee(
+            employee,
+            self.validated_data.get("face_descriptor"),
+            self.validated_data.get("device", "web"),
+        )
         
         today = timezone.localdate()
         recent_cutoff = today - timedelta(days=1)
@@ -374,6 +405,12 @@ class CheckOutSerializer(serializers.Serializer):
         att.check_out = timezone.now()
         if self.validated_data.get("notes"):
             att.notes = (att.notes + " " + self.validated_data["notes"]).strip()
+        if face_ok:
+            att.check_out_face_verified = True
+            att.check_out_photo = upload_face_snapshot(self.validated_data.get("face_photo"), employee.id, "out")
+        else:
+            att.check_out_face_verified = False
+            att.check_out_photo = ""
         att.save()
         from .punch_hooks import post_process_attendance_checkout
         post_process_attendance_checkout(att)
