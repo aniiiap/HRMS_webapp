@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { api, messageFromError } from '../../api/client'
+import BiometricDevicesSection from './BiometricDevicesSection'
 
 export default function AttendanceSettingsPanel() {
   const [org, setOrg] = useState(null)
@@ -111,6 +112,12 @@ export default function AttendanceSettingsPanel() {
           </button>
         </div>
       </div>
+
+      {org.biometric_integration_enabled && (
+        <div className="border-t border-slate-200 pt-6 dark:border-slate-800">
+          <BiometricDevicesSection />
+        </div>
+      )}
     </div>
   )
 }

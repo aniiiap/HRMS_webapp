@@ -6,7 +6,7 @@ from rest_framework import serializers
 from accounts.models import UserRole
 
 from .models import Employee, EmployeeDocument, OfficeLocationSettings, Organization, OrganizationPlan, ShiftTemplate
-from .utils import next_employee_code
+from .utils import next_biometric_pin, next_employee_code
 
 User = get_user_model()
 
@@ -38,6 +38,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "profile_self_service_enabled",
             "attendance_anomaly_backdate_days",
             "require_face_clock_in",
+            "biometric_integration_enabled",
             "auto_delete_old_audit_logs",
             "allowed_pages",
         )
@@ -63,6 +64,9 @@ class OrganizationSerializer(serializers.ModelSerializer):
         plan = attrs.get("plan", getattr(self.instance, "plan", None))
         if plan != OrganizationPlan.ENTERPRISE:
             attrs["allowed_pages"] = None
+        request = self.context.get("request")
+        if request and not getattr(request.user, "is_superuser", False):
+            attrs.pop("biometric_integration_enabled", None)
         return super().validate(attrs)
 
     def create(self, validated_data):
@@ -75,6 +79,15 @@ class OrganizationSerializer(serializers.ModelSerializer):
             slug = f"{base}-{n}"[:80]
         validated_data["slug"] = slug
         return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        was_enabled = bool(instance.biometric_integration_enabled)
+        org = super().update(instance, validated_data)
+        if org.biometric_integration_enabled and not was_enabled:
+            for emp in Employee.objects.filter(organization=org, biometric_pin="").order_by("id"):
+                emp.biometric_pin = next_biometric_pin(org, emp.employee_code)
+                emp.save(update_fields=["biometric_pin"])
+        return org
 
 
 class EmployeeDocumentSerializer(serializers.ModelSerializer):
@@ -104,6 +117,9 @@ class EmployeeSerializer(serializers.ModelSerializer):
     shift_template_name = serializers.CharField(source="shift_template.name", read_only=True)
     organization_name = serializers.CharField(source="organization.name", read_only=True, allow_null=True)
     organization_logo = serializers.ImageField(source="organization.company_logo", read_only=True, allow_null=True)
+    biometric_integration_enabled = serializers.BooleanField(
+        source="organization.biometric_integration_enabled", read_only=True, default=False
+    )
     face_enrolled = serializers.SerializerMethodField()
 
     class Meta:
@@ -146,6 +162,8 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "blood_group",
             "emergency_contact",
             "custom_fields_data",
+            "biometric_pin",
+            "biometric_integration_enabled",
             "face_enrolled",
             "face_enrolled_at",
         )
@@ -161,6 +179,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
             "shift_template_name",
             "organization_name",
             "organization_logo",
+            "biometric_integration_enabled",
             "face_enrolled",
             "face_enrolled_at",
         )
@@ -206,8 +225,22 @@ class EmployeeWriteSerializer(serializers.ModelSerializer):
             "location_radius_meters",
             "manager",
             "profile_image",
+            "biometric_pin",
         )
         read_only_fields = ("organization",)
+
+    def validate_biometric_pin(self, value):
+        pin = (value or "").strip()
+        if not pin:
+            return ""
+        org = getattr(self.instance, "organization", None)
+        if org:
+            qs = Employee.objects.filter(organization=org, biometric_pin=pin)
+            if self.instance is not None:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise serializers.ValidationError("This Biometric PIN is already assigned to another employee in this organization.")
+        return pin
 
     def validate_user(self, user):
         qs = Employee.objects.filter(user=user)
@@ -287,6 +320,12 @@ class EmployeeOnboardSerializer(serializers.Serializer):
         required=False,
         allow_blank=True,
         help_text="Optional; auto-generated as EMP-##### if omitted.",
+    )
+    biometric_pin = serializers.CharField(
+        max_length=32,
+        required=False,
+        allow_blank=True,
+        help_text="Optional; auto-generated if biometric integration is enabled for the organization.",
     )
     department = serializers.CharField(max_length=120, required=False, allow_blank=True)
     designation = serializers.CharField(max_length=120, required=False, allow_blank=True)
@@ -375,6 +414,16 @@ class EmployeeOnboardSerializer(serializers.Serializer):
                 {"organization": "No organization exists. Create one before onboarding employees."}
             )
         validated_data["organization"] = org
+
+        biometric_pin = (validated_data.pop("biometric_pin", None) or "").strip()
+        if biometric_pin:
+            if Employee.objects.filter(organization=org, biometric_pin=biometric_pin).exists():
+                raise serializers.ValidationError(
+                    {"biometric_pin": "This Biometric PIN is already assigned to another employee in this organization."}
+                )
+            validated_data["biometric_pin"] = biometric_pin
+        elif org.biometric_integration_enabled:
+            validated_data["biometric_pin"] = next_biometric_pin(org, code)
         
         try:
             emp = Employee.objects.create(user=user, manager=manager, custom_fields_data=custom_fields_data, **validated_data)

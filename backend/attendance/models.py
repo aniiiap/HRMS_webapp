@@ -75,3 +75,83 @@ class AttendanceCorrectionRequest(models.Model):
 
     def __str__(self):
         return f"{self.attendance_id} correction ({self.status})"
+
+
+class BiometricDevice(models.Model):
+    """Physical biometric attendance terminal (e.g. Realtime T-60, Bio-Park D01) registered to an organization."""
+
+    organization = models.ForeignKey(
+        "employees.Organization",
+        on_delete=models.CASCADE,
+        related_name="biometric_devices",
+    )
+    name = models.CharField(max_length=120)
+    serial_number = models.CharField(max_length=100, unique=True, db_index=True)
+    device_model = models.CharField(max_length=80, blank=True, default="Realtime T-60")
+    location_name = models.CharField(max_length=120, blank=True, default="")
+    allowed_ip_addresses = models.TextField(
+        blank=True,
+        default="",
+        help_text="Comma-separated public IP addresses or CIDR ranges allowed to send punches.",
+    )
+    is_active = models.BooleanField(default=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    last_ip = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return f"{self.name} ({self.serial_number})"
+
+
+class BiometricPunchLog(models.Model):
+    """Deduplicated raw punch log received from hardware biometric terminals via ADMS / iClock."""
+
+    STATUS_PROCESSED = "processed"
+    STATUS_UNMATCHED = "unmatched"
+    STATUS_IGNORED = "ignored"
+    STATUS_CHOICES = [
+        (STATUS_PROCESSED, "Processed"),
+        (STATUS_UNMATCHED, "Unmatched PIN"),
+        (STATUS_IGNORED, "Ignored"),
+    ]
+
+    device = models.ForeignKey(
+        BiometricDevice,
+        on_delete=models.CASCADE,
+        related_name="punch_logs",
+    )
+    organization = models.ForeignKey(
+        "employees.Organization",
+        on_delete=models.CASCADE,
+        related_name="biometric_punch_logs",
+    )
+    employee = models.ForeignKey(
+        "employees.Employee",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="biometric_punch_logs",
+    )
+    pin = models.CharField(max_length=32, db_index=True)
+    punched_at = models.DateTimeField(db_index=True)
+    punch_state = models.CharField(max_length=16, blank=True, default="")
+    verify_mode = models.CharField(max_length=16, blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PROCESSED)
+    raw_line = models.CharField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-punched_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["device", "pin", "punched_at"],
+                name="uniq_biometric_punch_per_device",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.device.serial_number} PIN={self.pin} @ {self.punched_at}"

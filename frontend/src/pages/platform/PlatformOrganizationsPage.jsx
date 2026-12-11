@@ -111,6 +111,7 @@ const emptyForm = {
   admin_last_name: '',
   plan: 'trial',
   allowed_pages: ALL_PAGE_KEYS,
+  biometric_integration_enabled: false,
   is_active: true,
   send_invite: true,
 }
@@ -135,6 +136,7 @@ export default function PlatformOrganizationsPage() {
     contact_email: '',
     plan: 'trial',
     allowed_pages: ALL_PAGE_KEYS,
+    biometric_integration_enabled: false,
   })
   const [savingEdit, setSavingEdit] = useState(false)
 
@@ -184,6 +186,7 @@ export default function PlatformOrganizationsPage() {
         legal_name: form.legal_name,
         contact_email: form.contact_email,
         plan: form.plan,
+        biometric_integration_enabled: !!form.biometric_integration_enabled,
         is_active: form.is_active,
         send_invite: form.send_invite,
       }
@@ -218,6 +221,7 @@ export default function PlatformOrganizationsPage() {
       contact_email: org.contact_email || '',
       plan: org.plan || 'trial',
       allowed_pages: Array.isArray(org.allowed_pages) ? org.allowed_pages : ALL_PAGE_KEYS,
+      biometric_integration_enabled: !!org.biometric_integration_enabled,
     })
   }
 
@@ -235,6 +239,7 @@ export default function PlatformOrganizationsPage() {
         legal_name: editForm.legal_name.trim(),
         contact_email: editForm.contact_email.trim(),
         plan: editForm.plan,
+        biometric_integration_enabled: !!editForm.biometric_integration_enabled,
       }
       if (editForm.plan === 'enterprise') {
         const hadLegacyAllPages = editTarget.plan === 'enterprise' && editTarget.allowed_pages == null
@@ -382,6 +387,19 @@ export default function PlatformOrganizationsPage() {
             onChange={(nextPages) => setForm({ ...form, allowed_pages: nextPages })}
           />
         )}
+
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900/50">
+          <input
+            type="checkbox"
+            checked={!!form.biometric_integration_enabled}
+            onChange={(e) => setForm({ ...form, biometric_integration_enabled: e.target.checked })}
+            className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+          />
+          <div>
+            <span className="font-medium text-slate-800 dark:text-slate-100">Enable Biometric Hardware Integration</span>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Allows this organization to connect Realtime T-60 / ADMS biometric devices and assign device PINs.</p>
+          </div>
+        </label>
 
         <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-900/50">
           <div className="mb-3 flex items-center gap-2">
@@ -661,6 +679,19 @@ export default function PlatformOrganizationsPage() {
                 onChange={(nextPages) => setEditForm({ ...editForm, allowed_pages: nextPages })}
               />
             )}
+
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900/50">
+              <input
+                type="checkbox"
+                checked={!!editForm.biometric_integration_enabled}
+                onChange={(e) => setEditForm({ ...editForm, biometric_integration_enabled: e.target.checked })}
+                className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+              />
+              <div>
+                <span className="font-medium text-slate-800 dark:text-slate-100">Enable Biometric Hardware Integration</span>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Allows this organization to connect Realtime T-60 / ADMS biometric devices and assign device PINs.</p>
+              </div>
+            </label>
 
             <div className="flex justify-end gap-2 pt-2">
               <button

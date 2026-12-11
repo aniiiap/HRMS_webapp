@@ -122,6 +122,7 @@ export default function EmployeesPage() {
   const [locationBusy, setLocationBusy] = useState(false)
   const [orgId, setOrgId] = useState(null)
   const [orgSelfService, setOrgSelfService] = useState(true)
+  const [orgBiometricEnabled, setOrgBiometricEnabled] = useState(false)
   const [customFields, setCustomFields] = useState([])
   const [newCustomFieldName, setNewCustomFieldName] = useState('')
   const [newCustomFieldRequired, setNewCustomFieldRequired] = useState(false)
@@ -145,6 +146,7 @@ export default function EmployeesPage() {
         setOrgId(orgList[0].id)
         setCustomFields(orgList[0].custom_employee_fields || [])
         setOrgSelfService(orgList[0].profile_self_service_enabled !== false)
+        setOrgBiometricEnabled(!!orgList[0].biometric_integration_enabled)
       }
       setLocationForm({
         name: loc?.name || 'Main Office',
@@ -674,6 +676,14 @@ export default function EmployeesPage() {
             }
           </select>
           
+          {orgBiometricEnabled && (
+            <input
+              className="rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm"
+              placeholder="Biometric PIN (auto if blank)"
+              value={form.biometric_pin || ''}
+              onChange={(e) => setForm({ ...form, biometric_pin: e.target.value })}
+            />
+          )}
           <label className="col-span-full inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700">
             <input type="checkbox" checked={form.is_attendance_tracked} onChange={(e) => setForm({ ...form, is_attendance_tracked: e.target.checked })} />
             Track daily attendance

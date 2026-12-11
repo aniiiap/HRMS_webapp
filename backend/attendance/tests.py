@@ -1,8 +1,10 @@
+from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.models import User, UserRole
-from attendance.models import Attendance
+from attendance.biometric_views import BiometricDeviceSerializer, is_device_ip_allowed
+from attendance.models import Attendance, BiometricDevice
 from employees.models import Employee, OfficeLocationSettings
 
 
@@ -66,3 +68,32 @@ class AttendanceGeofenceTests(APITestCase):
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("outside allowed office range", str(res.data).lower())
+
+
+class BiometricSourceRestrictionTests(TestCase):
+    def test_device_accepts_only_configured_source_network(self):
+        device = BiometricDevice(allowed_ip_addresses="203.0.113.10,198.51.100.0/24")
+        self.assertTrue(is_device_ip_allowed(device, "203.0.113.10"))
+        self.assertTrue(is_device_ip_allowed(device, "198.51.100.24"))
+        self.assertFalse(is_device_ip_allowed(device, "192.0.2.50"))
+
+    def test_new_device_requires_source_network(self):
+        serializer = BiometricDeviceSerializer(
+            data={"name": "Gate", "serial_number": "SN-001"}
+        )
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("allowed_ip_addresses", serializer.errors)
+
+    def test_source_network_is_normalized(self):
+        serializer = BiometricDeviceSerializer(
+            data={
+                "name": "Gate",
+                "serial_number": "SN-002",
+                "allowed_ip_addresses": "203.0.113.10, 198.51.100.8/24",
+            }
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(
+            serializer.validated_data["allowed_ip_addresses"],
+            "203.0.113.10/32,198.51.100.0/24",
+        )

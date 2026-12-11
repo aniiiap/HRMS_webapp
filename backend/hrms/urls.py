@@ -3,8 +3,25 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from attendance.biometric_views import iclock_cdata, iclock_devicecmd, iclock_getrequest
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("iclock/cdata", iclock_cdata),
+    path("iclock/cdata/", iclock_cdata),
+    path("iclock/cdata.aspx", iclock_cdata),
+    path("iclock/getrequest", iclock_getrequest),
+    path("iclock/getrequest/", iclock_getrequest),
+    path("iclock/getrequest.aspx", iclock_getrequest),
+    path("iclock/devicecmd", iclock_devicecmd),
+    path("iclock/devicecmd/", iclock_devicecmd),
+    path("iclock/devicecmd.aspx", iclock_devicecmd),
+    path("iClock/cdata", iclock_cdata),
+    path("iClock/cdata/", iclock_cdata),
+    path("iClock/getrequest", iclock_getrequest),
+    path("iClock/getrequest/", iclock_getrequest),
+    path("iClock/devicecmd", iclock_devicecmd),
+    path("iClock/devicecmd/", iclock_devicecmd),
     path("api/", include("accounts.urls")),
     path("api/", include("employees.urls")),
     path("api/", include("attendance.urls")),

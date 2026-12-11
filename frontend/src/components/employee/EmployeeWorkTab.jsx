@@ -60,6 +60,17 @@ export default function EmployeeWorkTab({ employee, teamEmployees = [], editForm
             <ProfileField label="Shift rule" value={employee.shift_template_name} />
             <ProfileField label="Organization" value={employee.organization_name} />
             <ProfileField label="Employee code" value={employee.employee_code} />
+            {employee.biometric_integration_enabled && (
+              <label className="block">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Biometric Device PIN</p>
+                <input
+                  className="input-field mt-1 font-mono"
+                  placeholder="e.g. 101"
+                  value={editForm.biometric_pin || ''}
+                  onChange={(e) => setEditForm({ ...editForm, biometric_pin: e.target.value })}
+                />
+              </label>
+            )}
             <div className="sm:col-span-2 lg:col-span-3 flex justify-end">
               <button type="submit" className="btn-primary" disabled={saving}>
                 {saving ? 'Saving…' : 'Save work details'}
@@ -75,6 +86,9 @@ export default function EmployeeWorkTab({ employee, teamEmployees = [], editForm
             <ProfileField label="Shift rule" value={employee.shift_template_name} />
             <ProfileField label="Organization" value={employee.organization_name} />
             <ProfileField label="Employee code" value={employee.employee_code} />
+            {employee.biometric_integration_enabled && (
+              <ProfileField label="Biometric Device PIN" value={employee.biometric_pin || '—'} />
+            )}
           </div>
         )}
       </ProfileSectionCard>

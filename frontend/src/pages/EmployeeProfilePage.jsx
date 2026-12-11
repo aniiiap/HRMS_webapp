@@ -118,6 +118,7 @@ export default function EmployeeProfilePage() {
         personal_email: data.personal_email || '',
         custom_fields_data: data.custom_fields_data || {},
         manager: data.manager || '',
+        biometric_pin: data.biometric_pin || '',
       })
     } catch (err) {
       toast.error(messageFromError(err))
