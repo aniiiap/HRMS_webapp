@@ -27,12 +27,14 @@ def _extract_ws_ip(scope) -> str | None:
     client = scope.get("client")
     remote_addr = client[0] if client else None
     headers = dict(scope.get("headers") or [])
+    cf_connecting_ip = headers.get(b"cf-connecting-ip")
     true_client_ip = headers.get(b"true-client-ip")
     xff = headers.get(b"x-forwarded-for")
     return resolve_client_ip(
         remote_addr,
         true_client_ip.decode("latin1") if true_client_ip else None,
         xff.decode("latin1") if xff else None,
+        cf_connecting_ip.decode("latin1") if cf_connecting_ip else None,
     )
 
 

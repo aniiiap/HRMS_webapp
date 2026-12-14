@@ -3,7 +3,11 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.models import User, UserRole
-from attendance.biometric_views import BiometricDeviceSerializer, is_device_ip_allowed
+from attendance.biometric_views import (
+    BiometricDeviceSerializer,
+    is_device_ip_allowed,
+    resolve_client_ip,
+)
 from attendance.models import Attendance, BiometricDevice
 from employees.models import Employee, OfficeLocationSettings
 
@@ -97,3 +101,21 @@ class BiometricSourceRestrictionTests(TestCase):
             serializer.validated_data["allowed_ip_addresses"],
             "203.0.113.10/32,198.51.100.0/24",
         )
+
+    def test_resolve_client_ip_prefers_cf_connecting_ip_on_render(self):
+        with self.settings(BIOMETRIC_TRUSTED_PROXY_IPS=()):
+            import os
+            prev = os.environ.get("RENDER")
+            os.environ["RENDER"] = "true"
+            try:
+                resolved = resolve_client_ip(
+                    "10.0.0.5",
+                    x_forwarded_for="172.70.1.2",
+                    cf_connecting_ip="203.0.113.10",
+                )
+            finally:
+                if prev is None:
+                    os.environ.pop("RENDER", None)
+                else:
+                    os.environ["RENDER"] = prev
+        self.assertEqual(resolved, "203.0.113.10")

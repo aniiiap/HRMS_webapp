@@ -33,6 +33,7 @@ def resolve_client_ip(
     remote_addr: str | None,
     true_client_ip: str | None = None,
     x_forwarded_for: str | None = None,
+    cf_connecting_ip: str | None = None,
 ) -> str | None:
     """Resolve client IP, trusting proxy headers only from Render's internal proxy or TRUSTED_PROXY_IPS."""
     import os
@@ -48,7 +49,11 @@ def resolve_client_ip(
             is_trusted_proxy = False
 
     if is_trusted_proxy:
-        for candidate in (true_client_ip, x_forwarded_for.split(",")[0] if x_forwarded_for else None):
+        for candidate in (
+            cf_connecting_ip,
+            true_client_ip,
+            x_forwarded_for.split(",")[0] if x_forwarded_for else None,
+        ):
             cleaned = (candidate or "").strip()
             if cleaned:
                 try:
@@ -65,6 +70,7 @@ def _client_ip(request) -> str | None:
         request.META.get("REMOTE_ADDR"),
         request.META.get("HTTP_TRUE_CLIENT_IP"),
         request.META.get("HTTP_X_FORWARDED_FOR"),
+        request.META.get("HTTP_CF_CONNECTING_IP"),
     )
 
 
@@ -93,9 +99,11 @@ def _get_active_device(sn: str | None, client_ip: str | None = None) -> Biometri
         .first()
     )
     if not device or not device.organization.is_active or not device.organization.biometric_integration_enabled:
+        if device:
+            logger.warning("Biometric integration disabled or org inactive for serial %s", clean_sn)
         return None
     if not is_device_ip_allowed(device, client_ip):
-        logger.warning("Blocked biometric device source for serial %s", clean_sn)
+        logger.warning("Blocked biometric device source %s for serial %s", client_ip, clean_sn)
         return None
     return device
 

@@ -200,6 +200,8 @@ CLOUDINARY_API_SECRET = _clean_env("CLOUDINARY_API_SECRET")
 if not DEBUG:
     SECURE_BROWSER_XSS_FILTER = True
     X_FRAME_OPTIONS = "DENY"
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_REDIRECT_EXEMPT = [r"^iclock/", r"^iClock/", r"^pub/chat/?$"]
     SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000"))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
@@ -226,6 +228,11 @@ LOGGING = {
 }
 
 SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+BIOMETRIC_TRUSTED_PROXY_IPS = tuple(
+    value.strip()
+    for value in os.getenv("BIOMETRIC_TRUSTED_PROXY_IPS", "").split(",")
+    if value.strip()
+)
 if SENTRY_DSN:
     import sentry_sdk
     from sentry_sdk.integrations.django import DjangoIntegration
