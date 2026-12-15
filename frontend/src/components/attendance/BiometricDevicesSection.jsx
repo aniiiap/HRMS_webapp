@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import dayjs from 'dayjs'
-import { Cpu, Plus, RefreshCw, Trash2, Wifi, WifiOff } from 'lucide-react'
+import { ChevronDown, ChevronUp, Cpu, Info, Plus, RefreshCw, Trash2, Wifi, WifiOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { api, messageFromError } from '../../api/client'
 import ConfirmDialog from '../ui/ConfirmDialog'
@@ -12,6 +12,7 @@ export default function BiometricDevicesSection() {
   const [punches, setPunches] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [showGuide, setShowGuide] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [form, setForm] = useState({
     name: '',
@@ -89,7 +90,7 @@ export default function BiometricDevicesSection() {
     }
   }
 
-  const serverHost = typeof window !== 'undefined' ? window.location.hostname : 'your-domain.com'
+  const biometricHost = import.meta.env.VITE_BIOMETRIC_HOST || 'bio.globalworksphere.com'
 
   return (
     <div className="space-y-4">
@@ -103,19 +104,108 @@ export default function BiometricDevicesSection() {
             Register Realtime T-60 or Bio-Park D01 terminals by Serial Number (SN) for automatic real-time punches.
           </p>
         </div>
-        <button type="button" className="btn-secondary gap-1.5" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="btn-secondary gap-1.5"
+            onClick={() => setShowGuide((prev) => !prev)}
+            aria-expanded={showGuide}
+          >
+            <Info size={14} className="text-sky-600 dark:text-sky-400" />
+            How to Connect
+            {showGuide ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          <button type="button" className="btn-secondary gap-1.5" onClick={() => void load()} disabled={loading}>
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+        </div>
       </div>
 
-      <div className="rounded-xl border border-sky-200/80 bg-sky-50/70 p-3.5 text-xs text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200">
-        <p className="font-semibold">Device Setup (Set COMM → Server Req on Realtime T-60):</p>
-        <p className="mt-1">
-          Set <strong>server ip</strong> to <code className="rounded bg-white/80 px-1.5 py-0.5 dark:bg-slate-900">{serverHost}</code>, enable{' '}
-          <strong>userdomainnm</strong> if using a domain, set <strong>serportno</strong> to your backend port (<code className="rounded bg-white/80 px-1.5 py-0.5 dark:bg-slate-900">80</code> / <code className="rounded bg-white/80 px-1.5 py-0.5 dark:bg-slate-900">443</code> / <code className="rounded bg-white/80 px-1.5 py-0.5 dark:bg-slate-900">8000</code>), and <strong>heartbeat</strong> to <code className="rounded bg-white/80 px-1.5 py-0.5 dark:bg-slate-900">15</code>.
-        </p>
-      </div>
+      {showGuide && (
+        <div className="rounded-xl border border-sky-200/80 bg-sky-50/70 p-3.5 text-xs text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200 space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <p>
+              <span className="font-semibold">Quick Setup (COMM → Server):</span> Enable <strong>Server Req = Yes</strong>,{' '}
+              <strong>Heartbeat = 15</strong>, and choose <strong>Use domainNm = Yes</strong> (direct cloud) or{' '}
+              <strong>No</strong> (local relay IP).{' '}
+              <button
+                type="button"
+                onClick={() => setShowGuide(false)}
+                className="font-semibold underline underline-offset-2 hover:text-sky-700 dark:hover:text-sky-100"
+              >
+                Hide guide
+              </button>
+            </p>
+          </div>
+
+          <div className="space-y-3 border-t border-sky-200/80 pt-3 dark:border-sky-800/60">
+            <div>
+              <p className="font-semibold">1. Register Device &amp; Find Your Office Public IP</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4">
+                <li>
+                  Open <code className="rounded bg-white/80 px-1 py-0.5 dark:bg-slate-900">https://api.ipify.org</code> from a device on the{' '}
+                  <strong>same office Wi-Fi/router</strong> as the biometric terminal to get your office public IPv4.
+                </li>
+                <li>
+                  Enter that IP in <strong>Allowed source</strong> below (e.g.{' '}
+                  <code className="rounded bg-white/80 px-1 py-0.5 dark:bg-slate-900">203.0.113.10</code> for static IP, or{' '}
+                  <code className="rounded bg-white/80 px-1 py-0.5 dark:bg-slate-900">203.0.113.0/24</code> /{' '}
+                  <code className="rounded bg-white/80 px-1 py-0.5 dark:bg-slate-900">203.0.0.0/16</code> if your ISP rotates IPs).
+                </li>
+                <li>
+                  Set each employee&apos;s <strong>Biometric PIN</strong> (in their Employee Work tab) to match their User ID on the machine.
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="font-semibold">2. Connect the Device to Your Office Network</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4">
+                <li>
+                  Connect via Wi-Fi or LAN cable with <strong>DHCP = Yes</strong> so the router assigns a valid IP, Gateway, and DNS.
+                </li>
+                <li>
+                  If using Wi-Fi, leave Ethernet unplugged with <strong>DHCP = Yes</strong> (no static Ethernet IP) so routing stays on Wi-Fi.
+                </li>
+              </ul>
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="rounded-lg border border-sky-200/80 bg-white/70 p-2.5 dark:border-sky-800/50 dark:bg-slate-900/50">
+                <p className="font-semibold">3A. Option 1 — Direct to Cloud (Use domainNm = Yes)</p>
+                <p className="mt-0.5 text-[11px] opacity-80">Recommended when terminal firmware supports domain names (no PC needed).</p>
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+                  <li><strong>Server Req:</strong> Yes</li>
+                  <li><strong>Use domainNm:</strong> Yes</li>
+                  <li>
+                    <strong>DomainNm:</strong>{' '}
+                    <code className="rounded bg-sky-100/80 px-1 py-0.5 dark:bg-slate-800">{biometricHost}</code>
+                  </li>
+                  <li><strong>SerPortNo:</strong> <code className="rounded bg-sky-100/80 px-1 py-0.5 dark:bg-slate-800">80</code></li>
+                  <li><strong>Heartbeat:</strong> <code className="rounded bg-sky-100/80 px-1 py-0.5 dark:bg-slate-800">15</code></li>
+                </ul>
+              </div>
+
+              <div className="rounded-lg border border-sky-200/80 bg-white/70 p-2.5 dark:border-sky-800/50 dark:bg-slate-900/50">
+                <p className="font-semibold">3B. Option 2 — Local PC Relay (Use domainNm = No)</p>
+                <p className="mt-0.5 text-[11px] opacity-80">Use if the terminal firmware cannot connect via DomainNm directly.</p>
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+                  <li>Run the Biometric Relay app/script on an always-on PC in the same office LAN.</li>
+                  <li><strong>Server Req:</strong> Yes</li>
+                  <li><strong>Use domainNm:</strong> No</li>
+                  <li><strong>Server IP:</strong> Office PC&apos;s local IP (e.g. <code className="rounded bg-sky-100/80 px-1 py-0.5 dark:bg-slate-800">192.168.1.49</code>)</li>
+                  <li><strong>SerPortNo:</strong> <code className="rounded bg-sky-100/80 px-1 py-0.5 dark:bg-slate-800">8000</code> | <strong>Heartbeat:</strong> <code className="rounded bg-sky-100/80 px-1 py-0.5 dark:bg-slate-800">15</code></li>
+                </ul>
+              </div>
+            </div>
+
+            <p>
+              <span className="font-semibold">4. Reboot &amp; Verify:</span> Reboot the biometric terminal after saving. Within 15–30 seconds its status above changes from <strong>Waiting</strong> to <strong>Online</strong>, and punches appear in <strong>Recent Punches</strong>.
+            </p>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleAdd} className="card p-4 space-y-3">
         <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Add Biometric Terminal</p>
