@@ -119,3 +119,18 @@ class BiometricSourceRestrictionTests(TestCase):
                 else:
                     os.environ["RENDER"] = prev
         self.assertEqual(resolved, "203.0.113.10")
+
+    def test_ws_db_helper_retries_once_on_closed_connection(self):
+        from django.db import InterfaceError
+        from attendance.biometric_ws import _run_db_safe
+
+        calls = {"count": 0}
+
+        def flaky():
+            calls["count"] += 1
+            if calls["count"] == 1:
+                raise InterfaceError("connection already closed")
+            return "ok"
+
+        self.assertEqual(_run_db_safe(flaky), "ok")
+        self.assertEqual(calls["count"], 2)

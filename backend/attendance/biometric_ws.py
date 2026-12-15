@@ -8,7 +8,7 @@ import logging
 
 from asgiref.sync import sync_to_async
 from django.conf import settings
-from django.db import IntegrityError
+from django.db import IntegrityError, InterfaceError, OperationalError, close_old_connections, connection
 from django.utils import timezone
 
 from employees.models import Employee
@@ -38,19 +38,33 @@ def _extract_ws_ip(scope) -> str | None:
     )
 
 
+def _run_db_safe(fn):
+    """Ensure stale PostgreSQL SSL connections are refreshed in ASGI WebSocket workers."""
+    close_old_connections()
+    try:
+        return fn()
+    except (OperationalError, InterfaceError):
+        connection.close()
+        return fn()
+
+
 @sync_to_async
 def _handle_reg(sn: str, client_ip: str | None) -> tuple[bool, str]:
     clean_sn = (sn or "").strip()
     if not clean_sn:
         return False, ""
-    device = _get_active_device(clean_sn, client_ip)
-    if not device:
-        return False, ""
-    device.last_seen_at = timezone.now()
-    if client_ip:
-        device.last_ip = client_ip
-    device.save(update_fields=["last_seen_at", "last_ip"])
-    return True, device.serial_number
+
+    def _op():
+        device = _get_active_device(clean_sn, client_ip)
+        if not device:
+            return False, ""
+        device.last_seen_at = timezone.now()
+        if client_ip:
+            device.last_ip = client_ip
+        device.save(update_fields=["last_seen_at", "last_ip"])
+        return True, device.serial_number
+
+    return _run_db_safe(_op)
 
 
 @sync_to_async
@@ -58,69 +72,77 @@ def _handle_sendlog(sn: str, records: list, client_ip: str | None) -> tuple[bool
     clean_sn = (sn or "").strip()
     if not clean_sn:
         return False, 0
-    device = _get_active_device(clean_sn, client_ip)
-    if not device:
-        return False, 0
 
-    device.last_seen_at = timezone.now()
-    if client_ip:
-        device.last_ip = client_ip
-    device.save(update_fields=["last_seen_at", "last_ip"])
+    def _op():
+        device = _get_active_device(clean_sn, client_ip)
+        if not device:
+            return False, 0
 
-    processed = 0
-    for rec in records or []:
-        if not isinstance(rec, dict):
-            continue
-        pin = str(rec.get("enrollid") if rec.get("enrollid") is not None else "").strip()
-        ts_str = str(rec.get("time") or "").strip()
-        if not pin or not ts_str:
-            continue
-        try:
-            naive_dt = datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
-            punched_at = timezone.make_aware(naive_dt, timezone.get_current_timezone())
-        except ValueError:
-            continue
+        device.last_seen_at = timezone.now()
+        if client_ip:
+            device.last_ip = client_ip
+        device.save(update_fields=["last_seen_at", "last_ip"])
 
-        employee = (
-            Employee.objects.filter(organization=device.organization, biometric_pin=pin).first()
-            or Employee.objects.filter(organization=device.organization, employee_code__iexact=pin).first()
-        )
-        punch_status = BiometricPunchLog.STATUS_PROCESSED if employee else BiometricPunchLog.STATUS_UNMATCHED
+        processed = 0
+        for rec in records or []:
+            if not isinstance(rec, dict):
+                continue
+            pin = str(rec.get("enrollid") if rec.get("enrollid") is not None else "").strip()
+            ts_str = str(rec.get("time") or "").strip()
+            if not pin or not ts_str:
+                continue
+            try:
+                naive_dt = datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
+                punched_at = timezone.make_aware(naive_dt, timezone.get_current_timezone())
+            except ValueError:
+                continue
 
-        try:
-            _, created = BiometricPunchLog.objects.get_or_create(
-                device=device,
-                pin=pin,
-                punched_at=punched_at,
-                defaults={
-                    "organization": device.organization,
-                    "employee": employee,
-                    "punch_state": str(rec.get("inout") if rec.get("inout") is not None else "")[:16],
-                    "verify_mode": str(rec.get("mode") if rec.get("mode") is not None else "")[:16],
-                    "status": punch_status,
-                    "raw_line": json.dumps(rec)[:500],
-                },
+            employee = (
+                Employee.objects.filter(organization=device.organization, biometric_pin=pin).first()
+                or Employee.objects.filter(organization=device.organization, employee_code__iexact=pin).first()
             )
-        except IntegrityError:
-            created = False
+            punch_status = BiometricPunchLog.STATUS_PROCESSED if employee else BiometricPunchLog.STATUS_UNMATCHED
 
-        if created and employee:
-            _apply_biometric_punch(employee, punched_at, device)
-        processed += 1
+            try:
+                _, created = BiometricPunchLog.objects.get_or_create(
+                    device=device,
+                    pin=pin,
+                    punched_at=punched_at,
+                    defaults={
+                        "organization": device.organization,
+                        "employee": employee,
+                        "punch_state": str(rec.get("inout") if rec.get("inout") is not None else "")[:16],
+                        "verify_mode": str(rec.get("mode") if rec.get("mode") is not None else "")[:16],
+                        "status": punch_status,
+                        "raw_line": json.dumps(rec)[:500],
+                    },
+                )
+            except IntegrityError:
+                created = False
 
-    return True, processed
+            if created and employee:
+                _apply_biometric_punch(employee, punched_at, device)
+            processed += 1
+
+        return True, processed
+
+    return _run_db_safe(_op)
 
 
 @sync_to_async
 def _touch_ws_device(sn: str, client_ip: str | None) -> None:
     if not sn:
         return
-    device = _get_active_device(sn, client_ip)
-    if device:
-        device.last_seen_at = timezone.now()
-        if client_ip:
-            device.last_ip = client_ip
-        device.save(update_fields=["last_seen_at", "last_ip"])
+
+    def _op():
+        device = _get_active_device(sn, client_ip)
+        if device:
+            device.last_seen_at = timezone.now()
+            if client_ip:
+                device.last_ip = client_ip
+            device.save(update_fields=["last_seen_at", "last_ip"])
+
+    _run_db_safe(_op)
 
 
 async def biometric_ws_app(scope, receive, send):
