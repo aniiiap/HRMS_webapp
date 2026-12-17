@@ -79,7 +79,7 @@ export default function RuleAssignmentChips({
   }
 
   return (
-    <div className="flex max-h-24 min-w-[180px] flex-wrap items-start gap-1 overflow-y-auto overscroll-contain py-0.5 pr-0.5 scrollbar-thin">
+    <div className="flex max-h-24 min-w-[180px] flex-wrap items-start gap-1 overflow-y-auto py-0.5 pr-0.5 scrollbar-thin">
       {rules.map((rule) => {
         const ruleId = rule.ruleId ?? rule.rule
         const key = employeeId != null ? `${employeeId}-${ruleId}` : String(ruleId)

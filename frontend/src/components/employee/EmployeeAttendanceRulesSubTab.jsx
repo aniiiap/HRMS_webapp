@@ -169,7 +169,7 @@ export default function EmployeeAttendanceRulesSubTab({ employee, shiftTemplate 
           </span>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 text-xs scrollbar-thin">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 text-xs scrollbar-thin">
           <FieldRow label="Rule name" value={ruleName} />
           <FieldRow
             label="Description"

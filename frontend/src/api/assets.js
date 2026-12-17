@@ -21,4 +21,5 @@ export const assetsApi = {
   
   // Assignment Records
   getAssignments: (params) => api.get('/api/asset-assignments/', { params }),
+  patchAssignment: (id, data) => api.patch(`/api/asset-assignments/${id}/`, data),
 }

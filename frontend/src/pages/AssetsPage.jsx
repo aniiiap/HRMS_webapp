@@ -21,7 +21,7 @@ export default function AssetsPage() {
   const [editingAssetId, setEditingAssetId] = useState(null)
   
   const [formData, setFormData] = useState({
-    name: '', category: '', serial_number: '', purchase_date: '', warranty_expiry_date: ''
+    name: '', category: '', serial_number: '', purchase_date: '', warranty_expiry_date: '', assigned_date: format(new Date(), 'yyyy-MM-dd')
   })
 
   const [directAssignData, setDirectAssignData] = useState({
@@ -100,14 +100,18 @@ export default function AssetsPage() {
   const handleAddSubmit = async (e) => {
     e.preventDefault()
     try {
-      const data = { ...formData }
+      const { assigned_date, ...data } = formData
       if (!data.purchase_date) data.purchase_date = null
       if (!data.warranty_expiry_date) data.warranty_expiry_date = null
       const cleanSerial = data.serial_number?.trim() || null
       data.serial_number = cleanSerial
       
       if (editingAssetId) {
+        const editedAsset = assets.find(a => a.id === editingAssetId)
         await assetsApi.updateAsset(editingAssetId, data)
+        if (assigned_date && editedAsset?.current_assignment?.id && assigned_date !== editedAsset.current_assignment.assigned_date) {
+          await assetsApi.patchAssignment(editedAsset.current_assignment.id, { assigned_date })
+        }
         toast.success('Asset updated successfully!')
         setEditingAssetId(null)
       } else {
@@ -133,7 +137,7 @@ export default function AssetsPage() {
         
         if (manageEmployee && assetId) {
           const assignPayload = {
-            assigned_date: format(new Date(), 'yyyy-MM-dd')
+            assigned_date: assigned_date || format(new Date(), 'yyyy-MM-dd')
           }
           if (manageEmployee.isExternal) {
             assignPayload.holder_name = manageEmployee.holder_name
@@ -148,7 +152,7 @@ export default function AssetsPage() {
         }
       }
       
-      setFormData({ name: '', category: '', serial_number: '', purchase_date: '', warranty_expiry_date: '' })
+      setFormData({ name: '', category: '', serial_number: '', purchase_date: '', warranty_expiry_date: '', assigned_date: format(new Date(), 'yyyy-MM-dd') })
       fetchData()
     } catch (error) {
       console.error('Failed to save asset', error)
@@ -163,13 +167,14 @@ export default function AssetsPage() {
       category: asset.category || '',
       serial_number: asset.serial_number || '',
       purchase_date: asset.purchase_date || '',
-      warranty_expiry_date: asset.warranty_expiry_date || ''
+      warranty_expiry_date: asset.warranty_expiry_date || '',
+      assigned_date: asset.current_assignment?.assigned_date || format(new Date(), 'yyyy-MM-dd')
     })
   }
 
   const handleCancelEdit = () => {
     setEditingAssetId(null)
-    setFormData({ name: '', category: '', serial_number: '', purchase_date: '', warranty_expiry_date: '' })
+    setFormData({ name: '', category: '', serial_number: '', purchase_date: '', warranty_expiry_date: '', assigned_date: format(new Date(), 'yyyy-MM-dd') })
   }
 
   const handleReturnAsset = (asset) => {
@@ -526,7 +531,10 @@ export default function AssetsPage() {
                   <div key={asset.id} className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
                     <div>
                       <div className="font-medium text-slate-900 dark:text-white">{asset.category_name ? `${asset.category_name} - ` : ""}{asset.name}</div>
-                      <div className="text-xs text-slate-500 font-mono mt-0.5">SN: {asset.serial_number || 'NA'}</div>
+                      <div className="text-xs text-slate-500 font-mono mt-0.5">
+                        SN: {asset.serial_number || 'NA'}
+                        {asset.current_assignment?.assigned_date ? ` · Assigned: ${asset.current_assignment.assigned_date}` : ''}
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <button 
@@ -585,7 +593,7 @@ export default function AssetsPage() {
                     <input type="text" value={formData.serial_number} onChange={e => setFormData({...formData, serial_number: e.target.value})} className="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none" />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Purchase Date</label>
                     <input type="date" value={formData.purchase_date} onChange={e => setFormData({...formData, purchase_date: e.target.value})} className="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none" />
@@ -593,6 +601,10 @@ export default function AssetsPage() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Warranty Expiry</label>
                     <input type="date" value={formData.warranty_expiry_date} onChange={e => setFormData({...formData, warranty_expiry_date: e.target.value})} className="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Assign Date</label>
+                    <input type="date" required value={formData.assigned_date} onChange={e => setFormData({...formData, assigned_date: e.target.value})} className="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none" />
                   </div>
                 </div>
                 <div className="flex gap-3 justify-end pt-2">

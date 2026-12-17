@@ -255,7 +255,7 @@ export default function LeaveRulesPanel({ onChanged }) {
 
   function openAssignForEmployees(employeeIds, preselectedRuleIds = []) {
     setSelectedEmployeeIds(employeeIds)
-    setPickRuleIds(preselectedRuleIds.length ? preselectedRuleIds : selectedRuleId ? [selectedRuleId] : [])
+    setPickRuleIds(preselectedRuleIds)
     setAssignModalOpen(true)
   }
 
