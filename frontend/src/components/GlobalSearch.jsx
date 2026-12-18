@@ -2,16 +2,37 @@ import { Search, User } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
-import { isPageAllowed } from '../constants/pages'
+import { COMPANY_PAGES, isPageAllowed } from '../constants/pages'
 import { useAuth } from '../context/AuthContext'
 
+const PAGE_KEYWORDS = {
+  dashboard: ['overview', 'home', 'dashboard'],
+  payroll: ['payroll', 'salary', 'payslip', 'payout'],
+  employees: ['employee', 'employees', 'people', 'staff', 'team'],
+  attendance: ['attendance', 'checkin', 'check-in', 'shift', 'biometric'],
+  announcements: ['announcement', 'notice', 'broadcast'],
+  leaves: ['leave', 'leaves', 'vacation', 'time off'],
+  letters: ['document', 'letter', 'offer', 'template'],
+  holidays: ['holiday', 'calendar'],
+  expenses: ['expense', 'reimbursement', 'claim'],
+  resignation: ['resignation', 'exit', 'notice period'],
+  helpdesk: ['helpdesk', 'ticket', 'support'],
+  'platform-support': ['platform support', 'support'],
+  'expenses-approvals': ['expense approval', 'approvals'],
+  organizations: ['organization', 'company', 'settings', 'id card'],
+  reports: ['report', 'reports', 'analytics'],
+  assets: ['asset', 'assets', 'laptop', 'device'],
+}
+
 const QUICK_LINKS = [
-  { id: 'employees', label: 'Employees', path: '/employees', keywords: ['employee', 'employees', 'people', 'staff', 'team'] },
-  { id: 'payroll', label: 'Payroll', path: '/payroll', keywords: ['payroll', 'salary', 'payslip', 'payout'] },
-  { id: 'attendance', label: 'Attendance', path: '/attendance', keywords: ['attendance', 'checkin', 'check-in', 'shift'] },
-  { id: 'leaves', label: 'Leaves', path: '/leaves', keywords: ['leave', 'leaves', 'holiday', 'vacation'] },
-  { id: 'announcements', label: 'Announcements', path: '/announcements', keywords: ['announcement', 'notice', 'broadcast'] },
-  { id: 'reports', label: 'Reports', path: '/reports', keywords: ['report', 'reports', 'analytics'] },
+  ...COMPANY_PAGES.map((p) => ({
+    id: p.key,
+    label: p.label,
+    path: p.to,
+    roles: p.roles,
+    keywords: PAGE_KEYWORDS[p.key] || [p.label.toLowerCase()],
+  })),
+  { id: '__profile__', label: 'My Profile & ID Card', path: '/profile', roles: null, keywords: ['profile', 'id card', 'account', 'password'] },
 ]
 
 function employeeLabel(emp) {
@@ -44,9 +65,10 @@ export default function GlobalSearch() {
     if (q.length < 2) return []
     return QUICK_LINKS.filter(
       (link) =>
-        isPageAllowed(user, link.id) &&
+        (link.id === '__profile__' || isPageAllowed(user, link.id)) &&
+        (!link.roles || link.roles.includes(user?.role)) &&
         (link.label.toLowerCase().includes(q) || link.keywords.some((kw) => kw.includes(q) || q.includes(kw))),
-    ).slice(0, 3)
+    ).slice(0, 6)
   }, [query, user])
 
   const results = useMemo(() => {
@@ -98,6 +120,18 @@ export default function GlobalSearch() {
   }, [results.length, query])
 
   useEffect(() => {
+    const onGlobalKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        inputRef.current?.focus()
+        if (query.trim().length >= 2) setOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onGlobalKeyDown)
+    return () => window.removeEventListener('keydown', onGlobalKeyDown)
+  }, [query])
+
+  useEffect(() => {
     if (!open) return
     const onDocClick = (e) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) {
@@ -147,7 +181,7 @@ export default function GlobalSearch() {
       <input
         ref={inputRef}
         type="search"
-        placeholder={canSearchEmployees ? 'Search employees, pages…' : 'Search…'}
+        placeholder={canSearchEmployees ? 'Search employees, pages… (Ctrl+K)' : 'Search pages… (Ctrl+K)'}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)

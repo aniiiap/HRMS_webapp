@@ -344,6 +344,8 @@ export default function EmployeeProfilePage() {
                 canEdit={canEditPayroll}
               />
             )}
+
+            {tab === 'idcard' && <IDCardPreview employee={employee} />}
           </div>
         </div>
       </div>

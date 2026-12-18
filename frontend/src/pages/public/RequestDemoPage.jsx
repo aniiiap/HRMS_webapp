@@ -26,11 +26,31 @@ export default function RequestDemoPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
-    
+
+    const payload = {
+      ...formData,
+      name: formData.name.trim(),
+      company: formData.company.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      message: formData.message.trim(),
+    };
+
+    if (!payload.name || !payload.company || !payload.email || !payload.phone) {
+      setError('Please fill in all required fields.');
+      return;
+    }
+
+    const phoneDigits = payload.phone.replace(/\D/g, '');
+    if (!/^[+\d\s()-]+$/.test(payload.phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+      setError('Please enter a valid phone number.');
+      return;
+    }
+
+    setLoading(true);
     try {
-      await api.post('/api/public/contact-us/', formData);
+      await api.post('/api/public/contact-us/', payload);
       setSuccess(true);
       setFormData({
         name: '',
@@ -214,11 +234,12 @@ export default function RequestDemoPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-                      Company Name
+                      Company Name <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
                       name="company"
+                      required
                       value={formData.company}
                       onChange={handleChange}
                       className="w-full px-3.5 py-2.5 sm:py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/60 text-base sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all"
@@ -244,11 +265,12 @@ export default function RequestDemoPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-                      Phone Number
+                      Phone Number <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="tel"
                       name="phone"
+                      required
                       value={formData.phone}
                       onChange={handleChange}
                       className="w-full px-3.5 py-2.5 sm:py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/60 text-base sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all"
