@@ -510,11 +510,13 @@ export default function ReportsPage() {
                       <h3 className="font-semibold text-slate-900 dark:text-white">
                         Attendance health — {health?.month_label || `${MONTHS[selectedMonth - 1]} ${selectedYear}`}
                       </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">Scheduled workday mix (Present + Leave + Absent)</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {health?.working_slots ? `Out of ${health.working_slots} scheduled employee workdays` : 'No scheduled workdays yet'}
+                      </p>
                     </div>
                     {health && (
                       <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                        Late: {health.late_pct}% of present ({health.late_days}d)
+                        {health.late_days ?? 0} late check-in{health.late_days === 1 ? '' : 's'} ({health.late_pct ?? 0}%)
                       </span>
                     )}
                   </div>
@@ -529,17 +531,17 @@ export default function ReportsPage() {
                     <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/60 p-3 text-center dark:border-emerald-900/50 dark:bg-emerald-950/20">
                       <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">{presentPct}%</p>
                       <p className="text-xs font-medium text-slate-700 dark:text-slate-300">Present</p>
-                      <p className="text-[11px] text-slate-500">{health?.present_days ?? 0} days</p>
+                      <p className="text-[11px] text-slate-500">{health?.present_days ?? 0} workdays</p>
                     </div>
                     <div className="rounded-xl border border-sky-200/70 bg-sky-50/60 p-3 text-center dark:border-sky-900/50 dark:bg-sky-950/20">
                       <p className="text-lg font-bold text-sky-700 dark:text-sky-300">{leavePct}%</p>
                       <p className="text-xs font-medium text-slate-700 dark:text-slate-300">On leave</p>
-                      <p className="text-[11px] text-slate-500">{health?.on_leave_days ?? 0} days</p>
+                      <p className="text-[11px] text-slate-500">{health?.on_leave_days ?? 0} workdays</p>
                     </div>
                     <div className="rounded-xl border border-rose-200/70 bg-rose-50/60 p-3 text-center dark:border-rose-900/50 dark:bg-rose-950/20">
                       <p className="text-lg font-bold text-rose-700 dark:text-rose-300">{absentPct}%</p>
                       <p className="text-xs font-medium text-slate-700 dark:text-slate-300">Absent</p>
-                      <p className="text-[11px] text-slate-500">{health?.absent_days ?? 0} days</p>
+                      <p className="text-[11px] text-slate-500">{health?.absent_days ?? 0} workdays</p>
                     </div>
                   </div>
                 </div>
@@ -735,7 +737,7 @@ export default function ReportsPage() {
                   </Link>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {assets?.total ? `${Math.round(((assets.assigned || 0) / assets.total) * 100)}% utilization · ${assets.total} total` : 'No assets tracked'}
+                  {assets?.total ? `${assets.assigned ?? 0} of ${assets.total} assets in use (${Math.round(((assets.assigned || 0) / assets.total) * 100)}%)` : 'No assets tracked'}
                 </p>
 
                 {assets?.total > 0 && (
