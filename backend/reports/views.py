@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from django.core.cache import cache
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -11,9 +12,11 @@ from rest_framework.views import APIView
 from accounts.models import AppNotification
 from accounts.permissions import IsManagerOrAbove
 
+from assets.models import Asset, AssetStatus
 from attendance.models import Attendance, AttendanceCorrectionRequest, AttendanceCorrectionStatus
 from attendance.utils import attendance_anomaly
 from employees.models import Employee
+from expenses.models import ExpenseClaim, ExpenseClaimStatus
 from leave_management.models import LeaveRequest, LeaveStatus
 from leave_management.leave_rules import employee_leave_balance_rows
 from employees.org_scope import filter_by_employee_org, filter_employees_by_org, organization_id_from_request
@@ -729,13 +732,66 @@ def _build_leave_pipeline(leave_qs, today: date) -> dict:
     }
 
 
+def _build_expenses_summary(active_employee_ids: list[int], year: int, month: int) -> dict:
+    """Monthly expense claim counts and totals for the selected period."""
+    _, last_day = monthrange(year, month)
+    start = date(year, month, 1)
+    end = date(year, month, last_day)
+    qs = ExpenseClaim.objects.filter(
+        employee_id__in=active_employee_ids,
+        date_incurred__gte=start,
+        date_incurred__lte=end,
+    )
+    pending_qs = qs.filter(status=ExpenseClaimStatus.PENDING)
+    approved_qs = qs.filter(status=ExpenseClaimStatus.APPROVED)
+    return {
+        "month_label": start.strftime("%B %Y"),
+        "total_claims": qs.count(),
+        "pending_count": pending_qs.count(),
+        "pending_amount": float(pending_qs.aggregate(total=Sum("amount"))["total"] or 0),
+        "approved_count": approved_qs.count(),
+        "approved_amount": float(
+            approved_qs.aggregate(total=Sum(Coalesce("approved_amount", "amount")))["total"] or 0
+        ),
+        "reimbursed_count": approved_qs.filter(is_reimbursed=True).count(),
+    }
+
+
+def _build_assets_summary(org_id: int | None) -> dict:
+    """Organization asset inventory breakdown."""
+    qs = Asset.objects.filter(organization_id=org_id) if org_id else Asset.objects.all()
+    return {
+        "total": qs.count(),
+        "assigned": qs.filter(status=AssetStatus.ASSIGNED).count(),
+        "available": qs.filter(status=AssetStatus.AVAILABLE).count(),
+        "under_repair": qs.filter(status=AssetStatus.UNDER_REPAIR).count(),
+        "lost_broken": qs.filter(status=AssetStatus.LOST_BROKEN).count(),
+    }
+
+
 class DashboardSummaryView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsManagerOrAbove]
 
     def get(self, request):
         today = timezone.localdate()
+        try:
+            req_year = int(request.query_params.get("year", today.year))
+            req_month = int(request.query_params.get("month", today.month))
+            if not (2000 <= req_year <= 2100 and 1 <= req_month <= 12):
+                raise ValueError
+        except (TypeError, ValueError):
+            req_year, req_month = today.year, today.month
+
+        _, last_day = monthrange(req_year, req_month)
+        if (req_year, req_month) == (today.year, today.month):
+            ref_date = today
+        elif (req_year, req_month) < (today.year, today.month):
+            ref_date = date(req_year, req_month, last_day)
+        else:
+            ref_date = date(req_year, req_month, 1)
+
         org_id = organization_id_from_request(request)
-        cache_key = f"dashboard:summary:{request.user.role}:{org_id}:{today.isoformat()}"
+        cache_key = f"dashboard:summary:{request.user.role}:{org_id}:{today.isoformat()}:{req_year}:{req_month}"
         cached = cache.get(cache_key)
         if cached:
             return Response(cached)
@@ -847,8 +903,8 @@ class DashboardSummaryView(APIView):
         if org_id:
             payroll_run = PayrollRun.objects.filter(
                 organization_id=org_id,
-                period_year=today.year,
-                period_month=today.month,
+                period_year=req_year,
+                period_month=req_month,
             ).first()
         payroll_results = PayrollEmployeeResult.objects.none()
         if payroll_run:
@@ -869,17 +925,17 @@ class DashboardSummaryView(APIView):
             pending_payroll_runs=pending_payroll_runs,
             today=today,
         )
-        leave_pipeline = _build_leave_pipeline(leave_qs, today)
+        leave_pipeline = _build_leave_pipeline(leave_qs, ref_date)
         attendance_health = _build_attendance_health(
             active_employees,
             active_employee_ids,
             leave_qs,
             att_qs_org,
-            today,
+            ref_date,
         )
         out_today = _build_out_today(active_employees, leave_qs, att_today, today)
         team_pulse = _build_team_pulse(att_today, leave_qs, today)
-        headcount_snapshot = _build_headcount_snapshot(active_employees, org_id, today)
+        headcount_snapshot = _build_headcount_snapshot(active_employees, org_id, ref_date)
         payroll_snapshot = _build_payroll_snapshot(
             org_id=org_id,
             active_employee_ids=active_employee_ids,
@@ -887,8 +943,10 @@ class DashboardSummaryView(APIView):
             payroll_run=payroll_run,
             payroll_results=payroll_results,
             pending_payroll_runs=pending_payroll_runs,
-            today=today,
+            today=ref_date,
         )
+        expenses_summary = _build_expenses_summary(active_employee_ids, req_year, req_month)
+        assets_summary = _build_assets_summary(org_id)
 
         payload = {
             "employees_total": active_employees.count(),
@@ -919,6 +977,9 @@ class DashboardSummaryView(APIView):
             "team_pulse": team_pulse,
             "headcount_snapshot": headcount_snapshot,
             "payroll_snapshot": payroll_snapshot,
+            "expenses_summary": expenses_summary,
+            "assets_summary": assets_summary,
+            "period": {"year": req_year, "month": req_month},
         }
         cache.set(cache_key, payload, timeout=180)
         return Response(payload)
@@ -1006,22 +1067,92 @@ class AttendanceReportView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsManagerOrAbove]
 
     def get(self, request):
-        year = int(request.query_params.get("year", timezone.localdate().year))
-        month = int(request.query_params.get("month", timezone.localdate().month))
+        from employees.week_schedule import is_weekend_day
+
+        today = timezone.localdate()
+        year = int(request.query_params.get("year", today.year))
+        month = int(request.query_params.get("month", today.month))
         _, last_day = monthrange(year, month)
         start = date(year, month, 1)
         end = date(year, month, last_day)
+        ref_end = min(today, end) if start <= today else None
         org_id = organization_id_from_request(request)
         base = Attendance.objects.filter(date__gte=start, date__lte=end)
         base = filter_by_employee_org(base, org_id)
         qs = base.values("date").annotate(present=Count("id", filter=Q(check_in__isnull=False)))
         by_day = {str(row["date"]): row["present"] for row in qs}
         total_records = base.count()
+
+        active_employees = (
+            Employee.objects.filter(user__is_active=True, user__onboarding_pending=False)
+            .exclude(user__role="admin")
+            .exclude(user__is_superuser=True)
+            .select_related("user", "shift_template")
+            .prefetch_related("shift_template__history_revisions")
+            .order_by("employee_code")
+        )
+        active_employees = list(filter_employees_by_org(active_employees, org_id))
+        emp_ids = [e.id for e in active_employees]
+
+        att_map = {
+            (a.employee_id, a.date): a
+            for a in base.filter(employee_id__in=emp_ids)
+            .select_related("employee", "employee__shift_template")
+            .prefetch_related("employee__shift_template__history_revisions", "correction_requests")
+        }
+        leave_rows = list(
+            LeaveRequest.objects.filter(
+                employee_id__in=emp_ids,
+                status=LeaveStatus.APPROVED,
+                start_date__lte=end,
+                end_date__gte=start,
+            ).values("employee_id", "start_date", "end_date")
+        )
+
+        by_employee = []
+        for emp in active_employees:
+            present_days = 0
+            late_days = 0
+            leave_days = 0
+            absent_days = 0
+            if ref_end and ref_end >= start:
+                d = start
+                while d <= ref_end:
+                    if is_weekend_day(emp, d):
+                        d += timedelta(days=1)
+                        continue
+                    on_leave = any(
+                        lr["employee_id"] == emp.id and lr["start_date"] <= d <= lr["end_date"]
+                        for lr in leave_rows
+                    )
+                    if on_leave:
+                        leave_days += 1
+                    else:
+                        att = att_map.get((emp.id, d))
+                        if att and att.check_in:
+                            present_days += 1
+                            if attendance_anomaly(att, has_approved_leave=False) == "late_checkin":
+                                late_days += 1
+                        else:
+                            absent_days += 1
+                    d += timedelta(days=1)
+            by_employee.append(
+                {
+                    "employee_code": emp.employee_code or "",
+                    "name": _employee_display_name(emp),
+                    "department": emp.department or "",
+                    "present_days": present_days,
+                    "late_days": late_days,
+                    "leave_days": leave_days,
+                    "absent_days": absent_days,
+                }
+            )
         return Response(
             {
                 "year": year,
                 "month": month,
                 "by_day": by_day,
+                "by_employee": by_employee,
                 "total_logs": total_records,
             }
         )

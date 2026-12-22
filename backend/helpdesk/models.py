@@ -14,6 +14,25 @@ class HelpdeskCategory(models.Model):
     def __str__(self):
         return self.name
 
+
+class HelpdeskOptionType(models.TextChoices):
+    EQUIPMENT = 'equipment', 'Equipment'
+    SUBJECT = 'subject', 'Subject'
+
+
+class HelpdeskFieldOption(models.Model):
+    organization = models.ForeignKey('employees.Organization', on_delete=models.CASCADE, related_name='helpdesk_field_options', null=True, blank=True)
+    option_type = models.CharField(max_length=20, choices=HelpdeskOptionType.choices)
+    name = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['option_type', 'name']
+        unique_together = ['organization', 'option_type', 'name']
+
+    def __str__(self):
+        return f"{self.option_type}: {self.name}"
+
 class TicketPriority(models.TextChoices):
     LOW = 'low', 'Low'
     MEDIUM = 'medium', 'Medium'
@@ -32,6 +51,9 @@ class Ticket(models.Model):
     description = models.TextField()
     category = models.CharField(max_length=100, default='other')
     asset = models.ForeignKey('assets.Asset', on_delete=models.SET_NULL, null=True, blank=True, related_name='helpdesk_tickets')
+    requested_items = models.JSONField(default=list, blank=True)
+    provided_items = models.JSONField(default=list, blank=True)
+    provided_note = models.CharField(max_length=255, blank=True, default='')
     priority = models.CharField(max_length=20, choices=TicketPriority.choices, default=TicketPriority.LOW)
     status = models.CharField(max_length=20, choices=TicketStatus.choices, default=TicketStatus.OPEN)
     attachment = models.FileField(upload_to='helpdesk/tickets/', blank=True, null=True)

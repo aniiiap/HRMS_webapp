@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Ticket, TicketMessage, HelpdeskCategory
+from .models import Ticket, TicketMessage, HelpdeskCategory, HelpdeskFieldOption
 from employees.serializers import EmployeeSerializer
 from accounts.serializers import UserSerializer
 
@@ -7,6 +7,13 @@ class HelpdeskCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = HelpdeskCategory
         fields = ['id', 'name', 'created_at']
+        read_only_fields = ['id', 'created_at']
+
+
+class HelpdeskFieldOptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HelpdeskFieldOption
+        fields = ['id', 'option_type', 'name', 'created_at']
         read_only_fields = ['id', 'created_at']
 
 class TicketMessageSerializer(serializers.ModelSerializer):
@@ -42,10 +49,33 @@ class TicketSerializer(serializers.ModelSerializer):
             'id', 'employee', 'employee_name', 'employee_code', 'employee_avatar',
             'title', 'description', 'category', 'priority', 'status',
             'asset', 'asset_name',
+            'requested_items', 'provided_items', 'provided_note',
             'attachment', 'assigned_to', 'assigned_to_name',
             'created_at', 'updated_at', 'messages'
         ]
-        read_only_fields = ['employee', 'created_at', 'updated_at']
+        read_only_fields = ['employee', 'provided_items', 'provided_note', 'created_at', 'updated_at']
+
+    def validate_requested_items(self, value):
+        import json
+
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            try:
+                value = json.loads(raw)
+            except Exception:
+                value = [item.strip() for item in raw.split(',') if item.strip()]
+        if not isinstance(value, list):
+            raise serializers.ValidationError("requested_items must be a list.")
+        cleaned = []
+        seen = set()
+        for item in value:
+            text = str(item or '').strip()
+            if text and text.lower() not in seen:
+                seen.add(text.lower())
+                cleaned.append(text[:100])
+        return cleaned
 
     def get_employee_name(self, obj):
         u = obj.employee.user

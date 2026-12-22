@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Send, LifeBuoy, Clock, CheckCircle, AlertCircle, Paperclip, Download, Trash2, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
+import toast from 'react-hot-toast';
 import { helpdeskApi } from '../../api/helpdeskApi';
 import PageSkeleton from '../../components/ui/PageSkeleton';
 import { useAuth } from '../../context/AuthContext';
@@ -57,7 +58,7 @@ export default function PlatformTicketDetailPage() {
             fetchTicket();
         } catch (error) {
             console.error('Submit error:', error);
-            alert('Failed to send message.');
+            toast.error('Failed to send message.');
         } finally {
             setIsSubmitting(false);
         }
@@ -80,7 +81,7 @@ export default function PlatformTicketDetailPage() {
             });
         } catch (error) {
             console.error('Delete message error:', error);
-            alert('Failed to delete message.');
+            toast.error('Failed to delete message.');
         }
     };
 
@@ -92,7 +93,7 @@ export default function PlatformTicketDetailPage() {
             setTicket({ ...ticket, status: newStatus });
         } catch (error) {
             console.error('Status update error:', error);
-            alert('Failed to update status.');
+            toast.error('Failed to update status.');
         } finally {
             setIsUpdatingStatus(false);
         }

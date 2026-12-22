@@ -3,9 +3,10 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db.models import Q
+from django.utils.dateparse import parse_date
 from accounts.async_tasks import send_html_email_async
-from .models import Ticket, TicketMessage, TicketStatus, PlatformTicket, PlatformTicketMessage, HelpdeskCategory
-from .serializers import TicketSerializer, TicketMessageSerializer, PlatformTicketSerializer, PlatformTicketMessageSerializer, HelpdeskCategorySerializer
+from .models import Ticket, TicketMessage, TicketStatus, PlatformTicket, PlatformTicketMessage, HelpdeskCategory, HelpdeskFieldOption
+from .serializers import TicketSerializer, TicketMessageSerializer, PlatformTicketSerializer, PlatformTicketMessageSerializer, HelpdeskCategorySerializer, HelpdeskFieldOptionSerializer
 from employees.models import Employee
 from accounts.models import AppNotification, User, UserRole
 from employees.org_scope import organization_id_from_request
@@ -33,6 +34,43 @@ class HelpdeskCategoryViewSet(viewsets.ModelViewSet):
         if user.role not in ["admin", "hr", "owner"] and not user.is_superuser:
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Only Admin or HR can delete categories.")
+        return super().destroy(request, *args, **kwargs)
+
+
+class HelpdeskFieldOptionViewSet(viewsets.ModelViewSet):
+    serializer_class = HelpdeskFieldOptionSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        org_id = organization_id_from_request(self.request)
+        if not org_id:
+            return HelpdeskFieldOption.objects.none()
+        qs = HelpdeskFieldOption.objects.filter(organization_id=org_id)
+        option_type = (self.request.query_params.get('option_type') or '').strip()
+        if option_type:
+            qs = qs.filter(option_type=option_type)
+        return qs
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if user.role not in ["admin", "hr", "owner"] and not user.is_superuser:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Only Admin or HR can add helpdesk options.")
+        org_id = organization_id_from_request(self.request)
+        serializer.save(organization_id=org_id)
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if user.role not in ["admin", "hr", "owner"] and not user.is_superuser:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Only Admin or HR can update helpdesk options.")
+        serializer.save()
+
+    def destroy(self, request, *args, **kwargs):
+        user = self.request.user
+        if user.role not in ["admin", "hr", "owner"] and not user.is_superuser:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Only Admin or HR can delete helpdesk options.")
         return super().destroy(request, *args, **kwargs)
 
 def notify_user(user, title, message, notif_type="helpdesk"):
@@ -77,13 +115,36 @@ class TicketViewSet(viewsets.ModelViewSet):
         qs = Ticket.objects.select_related('employee', 'employee__user', 'assigned_to', 'asset', 'asset__category').prefetch_related('messages', 'messages__sender')
         
         if user.is_superuser:
-            return qs.all().order_by('-created_at')
-            
-        if user.role in ["admin", "hr", "owner"]:
+            qs = qs.all()
+        elif user.role in ["admin", "hr", "owner"]:
             org_id = getattr(user, 'organization_id', None)
-            return qs.filter(employee__organization_id=org_id).order_by('-created_at') if org_id else qs.none()
-            
-        return qs.filter(employee__user=user).order_by('-created_at')
+            qs = qs.filter(employee__organization_id=org_id) if org_id else qs.none()
+        else:
+            qs = qs.filter(employee__user=user)
+
+        params = self.request.query_params
+        status_param = (params.get('status') or '').strip()
+        if status_param and status_param != 'all':
+            qs = qs.filter(status=status_param)
+
+        search_param = (params.get('search') or '').strip()
+        if search_param:
+            qs = qs.filter(
+                Q(title__icontains=search_param)
+                | Q(category__icontains=search_param)
+                | Q(employee__user__first_name__icontains=search_param)
+                | Q(employee__user__last_name__icontains=search_param)
+            )
+
+        date_from = parse_date((params.get('date_from') or '').strip())
+        if date_from:
+            qs = qs.filter(created_at__date__gte=date_from)
+
+        date_to = parse_date((params.get('date_to') or '').strip())
+        if date_to:
+            qs = qs.filter(created_at__date__lte=date_to)
+
+        return qs.order_by('-created_at')
 
     def perform_create(self, serializer):
         user = self.request.user
@@ -166,6 +227,46 @@ class TicketViewSet(viewsets.ModelViewSet):
             return Response(TicketSerializer(ticket).data)
             
         return Response({"detail": "Invalid status."}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['patch'])
+    def fulfill_items(self, request, pk=None):
+        user = request.user
+        if not (user.is_superuser or user.role in ["admin", "hr", "owner"]):
+            return Response({"detail": "Not authorized."}, status=status.HTTP_403_FORBIDDEN)
+
+        ticket = self.get_object()
+        raw_items = request.data.get('provided_items', [])
+        if not isinstance(raw_items, list):
+            return Response({"detail": "provided_items must be a list."}, status=status.HTTP_400_BAD_REQUEST)
+
+        requested_lookup = {str(x).strip().lower(): str(x).strip() for x in (ticket.requested_items or []) if str(x).strip()}
+        cleaned = []
+        seen = set()
+        for item in raw_items:
+            text = str(item or '').strip()
+            if not text:
+                continue
+            key = text.lower()
+            if requested_lookup and key not in requested_lookup:
+                continue
+            canonical = requested_lookup.get(key, text)
+            if key not in seen:
+                seen.add(key)
+                cleaned.append(canonical)
+
+        note = str(request.data.get('provided_note', '') or '').strip()[:255]
+        ticket.provided_items = cleaned
+        ticket.provided_note = note
+        ticket.save(update_fields=['provided_items', 'provided_note', 'updated_at'])
+
+        if cleaned:
+            notify_user(
+                ticket.employee.user,
+                "Requested Items Updated",
+                f"Provided on ticket '{ticket.title}': {', '.join(cleaned)}.",
+                f"helpdesk_{ticket.id}",
+            )
+        return Response(TicketSerializer(ticket).data)
 
 class TicketMessageViewSet(viewsets.ModelViewSet):
     serializer_class = TicketMessageSerializer
@@ -253,9 +354,36 @@ class PlatformTicketViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
+        qs = PlatformTicket.objects.select_related('created_by', 'organization').prefetch_related('messages', 'messages__sender')
         if user.is_superuser:
-            return PlatformTicket.objects.all().order_by('-created_at')
-        return PlatformTicket.objects.filter(organization=getattr(user, 'organization', None)).order_by('-created_at')
+            qs = qs.all()
+        else:
+            qs = qs.filter(organization=getattr(user, 'organization', None))
+
+        params = self.request.query_params
+        status_param = (params.get('status') or '').strip()
+        if status_param and status_param != 'all':
+            qs = qs.filter(status=status_param)
+
+        search_param = (params.get('search') or '').strip()
+        if search_param:
+            qs = qs.filter(
+                Q(title__icontains=search_param)
+                | Q(category__icontains=search_param)
+                | Q(created_by__first_name__icontains=search_param)
+                | Q(created_by__last_name__icontains=search_param)
+                | Q(organization__name__icontains=search_param)
+            )
+
+        date_from = parse_date((params.get('date_from') or '').strip())
+        if date_from:
+            qs = qs.filter(created_at__date__gte=date_from)
+
+        date_to = parse_date((params.get('date_to') or '').strip())
+        if date_to:
+            qs = qs.filter(created_at__date__lte=date_to)
+
+        return qs.order_by('-created_at')
 
     def perform_create(self, serializer):
         user = self.request.user

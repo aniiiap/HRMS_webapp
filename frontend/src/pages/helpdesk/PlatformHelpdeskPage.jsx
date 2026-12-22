@@ -1,9 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { LifeBuoy, Plus, MessageSquare, Clock, CheckCircle, XCircle, AlertCircle, ChevronRight, Search, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
+import toast from 'react-hot-toast';
 import { helpdeskApi } from '../../api/helpdeskApi';
+import Pagination from '../../components/Pagination';
 import PageHeader from '../../components/ui/PageHeader';
 import PageSkeleton from '../../components/ui/PageSkeleton';
 import SmartButton from '../../components/ui/SmartButton';
@@ -20,6 +22,12 @@ export default function PlatformHelpdeskPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [activeTab, setActiveTab] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [total, setTotal] = useState(0);
 
     const [formData, setFormData] = useState({
         title: '',
@@ -29,21 +37,41 @@ export default function PlatformHelpdeskPage() {
         attachment: null
     });
 
-    const fetchTickets = async () => {
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchTerm.trim());
+        }, 250);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
+    const fetchTickets = useCallback(async () => {
+        setLoading(true);
         try {
-            const res = await helpdeskApi.getPlatformTickets();
-            const data = res.data?.results || res.data;
-            setTickets(Array.isArray(data) ? data : []);
+            const params = {
+                page,
+                page_size: pageSize,
+            };
+            if (activeTab !== 'all') params.status = activeTab;
+            if (debouncedSearch) params.search = debouncedSearch;
+            if (dateFrom) params.date_from = dateFrom;
+            if (dateTo) params.date_to = dateTo;
+
+            const res = await helpdeskApi.getPlatformTickets(params);
+            const list = Array.isArray(res.data?.results)
+                ? res.data.results
+                : (Array.isArray(res.data) ? res.data : []);
+            setTickets(list);
+            setTotal(typeof res.data?.count === 'number' ? res.data.count : list.length);
         } catch (error) {
             console.error("Failed to load tickets", error);
         } finally {
             setLoading(false);
         }
-    };
+    }, [page, pageSize, activeTab, debouncedSearch, dateFrom, dateTo]);
 
     useEffect(() => {
-        fetchTickets();
-    }, []);
+        void fetchTickets();
+    }, [fetchTickets]);
 
     const handleDeleteTicket = async (e, id) => {
         e.preventDefault(); // prevent navigation
@@ -57,10 +85,14 @@ export default function PlatformHelpdeskPage() {
         
         try {
             await helpdeskApi.deletePlatformTicket(id);
-            setTickets(tickets.filter(t => t.id !== id));
+            if (tickets.length === 1 && page > 1) {
+                setPage((p) => p - 1);
+            } else {
+                void fetchTickets();
+            }
         } catch (error) {
             console.error('Delete error:', error);
-            alert('Failed to delete ticket.');
+            toast.error('Failed to delete ticket.');
         }
     };
 
@@ -82,10 +114,14 @@ export default function PlatformHelpdeskPage() {
             await helpdeskApi.createPlatformTicket(data);
             setIsModalOpen(false);
             setFormData({ title: '', description: '', category: 'other', priority: 'low', attachment: null });
-            fetchTickets();
+            if (page !== 1) {
+                setPage(1);
+            } else {
+                void fetchTickets();
+            }
         } catch (error) {
             console.error('Submit error:', error);
-            alert('Failed to submit ticket.');
+            toast.error('Failed to submit ticket.');
         } finally {
             setIsSubmitting(false);
         }
@@ -110,16 +146,7 @@ export default function PlatformHelpdeskPage() {
         }
     };
 
-    const filteredTickets = tickets.filter(t => {
-        if (activeTab !== 'all' && t.status !== activeTab) return false;
-        if (searchTerm) {
-            const lower = searchTerm.toLowerCase();
-            return t.title.toLowerCase().includes(lower) || 
-                   t.created_by_name.toLowerCase().includes(lower) || 
-                   t.category.toLowerCase().includes(lower);
-        }
-        return true;
-    });
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
     return (
         <div className="max-w-6xl mx-auto space-y-6">
@@ -141,12 +168,12 @@ export default function PlatformHelpdeskPage() {
                 )}
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
                 <div className="flex space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl max-w-full overflow-x-auto scrollbar-hide">
                     {['all', 'open', 'in_progress', 'resolved', 'closed'].map(tab => (
                         <button
                             key={tab}
-                            onClick={() => setActiveTab(tab)}
+                            onClick={() => { setActiveTab(tab); setPage(1); }}
                             className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all ${
                                 activeTab === tab ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                             }`}
@@ -155,22 +182,55 @@ export default function PlatformHelpdeskPage() {
                         </button>
                     ))}
                 </div>
-                <div className="relative w-full sm:w-64">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input 
-                        type="text"
-                        placeholder="Search tickets..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                    />
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">From</span>
+                        <input
+                            type="date"
+                            value={dateFrom}
+                            max={dateTo || undefined}
+                            onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+                            aria-label="Filter from date"
+                            className="px-2.5 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                        />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">To</span>
+                        <input
+                            type="date"
+                            value={dateTo}
+                            min={dateFrom || undefined}
+                            onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+                            aria-label="Filter to date"
+                            className="px-2.5 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                        />
+                    </div>
+                    {(dateFrom || dateTo) && (
+                        <button
+                            type="button"
+                            onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }}
+                            className="px-2.5 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                        >
+                            Clear dates
+                        </button>
+                    )}
+                    <div className="relative w-full sm:w-56">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input 
+                            type="text"
+                            placeholder="Search tickets..."
+                            value={searchTerm}
+                            onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                            className="w-full pl-9 pr-4 py-2 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                        />
+                    </div>
                 </div>
             </div>
 
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
                 {loading ? (
                     <div className="p-6"><PageSkeleton rows={5} /></div>
-                ) : filteredTickets.length === 0 ? (
+                ) : tickets.length === 0 ? (
                     <div className="p-16 text-center text-slate-500 dark:text-slate-400 flex flex-col items-center">
                         <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-full mb-4">
                             <LifeBuoy className="w-8 h-8 text-slate-400" />
@@ -179,8 +239,9 @@ export default function PlatformHelpdeskPage() {
                         <p className="mt-1 max-w-sm mx-auto">There are currently no tickets matching your filters.</p>
                     </div>
                 ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
-                        {filteredTickets.map(ticket => (
+                    <>
+                        <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
+                            {tickets.map(ticket => (
                             <Link 
                                 key={ticket.id} 
                                 to={user?.is_superuser ? `/platform/support/${ticket.id}` : `/platform-support/${ticket.id}`}
@@ -243,7 +304,16 @@ export default function PlatformHelpdeskPage() {
                                 </div>
                             </Link>
                         ))}
-                    </div>
+                        </div>
+                        <Pagination
+                            page={page}
+                            totalPages={totalPages}
+                            total={total}
+                            pageSize={pageSize}
+                            onPageChange={setPage}
+                            onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+                        />
+                    </>
                 )}
             </div>
 
@@ -260,11 +330,6 @@ export default function PlatformHelpdeskPage() {
                         </div>
                         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto bg-white dark:bg-slate-900">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                <div className="col-span-1 md:col-span-2">
-                                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Subject</label>
-                                    <input required type="text" className="w-full border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white rounded-xl px-4 py-2.5 border focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                                        value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder="Briefly summarize the issue" />
-                                </div>
                                 <div>
                                     <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Category</label>
                                     <select className="w-full border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white rounded-xl px-4 py-2.5 border focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
@@ -283,6 +348,11 @@ export default function PlatformHelpdeskPage() {
                                         <option value="medium">Medium - Needs attention</option>
                                         <option value="high">High - Blocking my work</option>
                                     </select>
+                                </div>
+                                <div className="col-span-1 md:col-span-2">
+                                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Subject</label>
+                                    <input required type="text" className="w-full border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white rounded-xl px-4 py-2.5 border focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                                        value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder="Briefly summarize the issue" />
                                 </div>
                                 <div className="col-span-1 md:col-span-2">
                                     <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Description</label>

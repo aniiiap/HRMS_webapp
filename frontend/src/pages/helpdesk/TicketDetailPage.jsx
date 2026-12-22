@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Send, LifeBuoy, Clock, CheckCircle, AlertCircle, Paperclip, Download, Trash2, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
+import toast from 'react-hot-toast';
 import { helpdeskApi } from '../../api/helpdeskApi';
 import PageSkeleton from '../../components/ui/PageSkeleton';
 import { useAuth } from '../../context/AuthContext';
@@ -18,12 +19,17 @@ export default function TicketDetailPage() {
     const [attachment, setAttachment] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [providedItems, setProvidedItems] = useState([]);
+    const [providedNote, setProvidedNote] = useState('');
+    const [savingItems, setSavingItems] = useState(false);
     const messagesEndRef = useRef(null);
 
     const fetchTicket = async () => {
         try {
             const res = await helpdeskApi.getTicket(id);
             setTicket(res.data);
+            setProvidedItems(Array.isArray(res.data?.provided_items) ? res.data.provided_items : []);
+            setProvidedNote(res.data?.provided_note || '');
             setTimeout(() => scrollToBottom(), 100);
         } catch (error) {
             console.error("Failed to load ticket", error);
@@ -57,7 +63,7 @@ export default function TicketDetailPage() {
             fetchTicket();
         } catch (error) {
             console.error('Submit error:', error);
-            alert('Failed to send message.');
+            toast.error('Failed to send message.');
         } finally {
             setIsSubmitting(false);
         }
@@ -80,7 +86,7 @@ export default function TicketDetailPage() {
             });
         } catch (error) {
             console.error('Delete message error:', error);
-            alert('Failed to delete message.');
+            toast.error('Failed to delete message.');
         }
     };
 
@@ -93,9 +99,29 @@ export default function TicketDetailPage() {
             setTicket({ ...ticket, status: newStatus });
         } catch (error) {
             console.error('Status update error:', error);
-            alert('Failed to update status.');
+            toast.error('Failed to update status.');
         } finally {
             setIsUpdatingStatus(false);
+        }
+    };
+
+    const handleSaveProvidedItems = async () => {
+        if (!isPrivileged || savingItems) return;
+        setSavingItems(true);
+        try {
+            const res = await helpdeskApi.fulfillTicketItems(id, {
+                provided_items: providedItems,
+                provided_note: providedNote,
+            });
+            setTicket(res.data);
+            setProvidedItems(Array.isArray(res.data?.provided_items) ? res.data.provided_items : []);
+            setProvidedNote(res.data?.provided_note || '');
+            toast.success('Provided items updated.');
+        } catch (error) {
+            console.error('Fulfill items error:', error);
+            toast.error('Failed to update provided items.');
+        } finally {
+            setSavingItems(false);
         }
     };
 
@@ -164,6 +190,87 @@ export default function TicketDetailPage() {
                             <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{format(new Date(ticket.created_at), 'MMM d, yyyy h:mm a')}</p>
                         </div>
                     </div>
+
+                    {ticket.requested_items?.length > 0 && (
+                        <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
+                            <div className="flex items-center justify-between mb-2">
+                                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Requested Items</p>
+                                <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                                    {(isPrivileged ? providedItems : (ticket.provided_items || [])).length}/{ticket.requested_items.length} provided
+                                </span>
+                            </div>
+                            {isPrivileged ? (
+                                <div className="space-y-2">
+                                    {ticket.requested_items.map((item) => {
+                                        const checked = providedItems.includes(item);
+                                        return (
+                                            <label
+                                                key={item}
+                                                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm cursor-pointer transition-colors ${
+                                                    checked
+                                                        ? 'border-emerald-200 bg-emerald-50/60 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200'
+                                                        : 'border-slate-200 bg-slate-50/60 text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300'
+                                                }`}
+                                            >
+                                                <span className="flex items-center gap-2 font-medium">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={checked}
+                                                        onChange={(e) => {
+                                                            setProvidedItems((prev) =>
+                                                                e.target.checked ? [...prev, item] : prev.filter((x) => x !== item)
+                                                            );
+                                                        }}
+                                                        className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                                    />
+                                                    {item}
+                                                </span>
+                                                <span className={`text-[11px] font-semibold ${checked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`}>
+                                                    {checked ? 'Provided' : 'Pending'}
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                    <input
+                                        type="text"
+                                        value={providedNote}
+                                        onChange={(e) => setProvidedNote(e.target.value)}
+                                        placeholder="Optional handover note (e.g. Dell Mouse SN-123)..."
+                                        className="w-full text-xs border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleSaveProvidedItems()}
+                                        disabled={savingItems}
+                                        className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 transition-colors disabled:opacity-50"
+                                    >
+                                        {savingItems ? 'Saving...' : 'Save Provided Items'}
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="space-y-1.5">
+                                    {ticket.requested_items.map((item) => {
+                                        const isProvided = (ticket.provided_items || []).includes(item);
+                                        return (
+                                            <div key={item} className="flex items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2 text-sm">
+                                                <span className="font-medium text-slate-800 dark:text-slate-200">{item}</span>
+                                                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                                    isProvided
+                                                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                                        : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                                }`}>
+                                                    {isProvided ? 'Provided' : 'Pending'}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                    {ticket.provided_note && (
+                                        <p className="text-xs text-slate-500 pt-1">Note: {ticket.provided_note}</p>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {isPrivileged && (
                         <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
