@@ -89,20 +89,36 @@ class ExpenseClaimViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
-        # Automatically link to the logged-in user's employee record
+        # Link to the requested employee (for Admin/HR/Owner) or the logged-in user's employee record
         user = self.request.user
-        try:
-            employee = Employee.objects.get(user=user)
-        except Employee.DoesNotExist:
-            if user.is_superuser or user.role in ["admin", "hr", "manager", "hr_admin", "org_admin", "owner"]:
-                org_id = user_organization_id(user)
-                employee = Employee.objects.create(
-                    user=user,
-                    organization_id=org_id,
-                    employee_code=f"ADMIN-{user.id}"
-                )
-            else:
-                raise serializers.ValidationError({"detail": "No employee profile found for the current user."})
+        requested_emp_id = self.request.data.get("employee")
+        is_admin = user.is_superuser or user.role in ["admin", "hr", "owner"]
+
+        if requested_emp_id and is_admin:
+            try:
+                emp_id_int = int(requested_emp_id)
+            except (TypeError, ValueError):
+                raise serializers.ValidationError({"employee": "Invalid employee ID."})
+            org_id = user_organization_id(user)
+            emp_qs = Employee.objects.select_related("user").filter(id=emp_id_int)
+            if not user.is_superuser:
+                emp_qs = emp_qs.filter(organization_id=org_id)
+            employee = emp_qs.first()
+            if not employee:
+                raise serializers.ValidationError({"employee": "Selected employee was not found in your organization."})
+        else:
+            try:
+                employee = Employee.objects.get(user=user)
+            except Employee.DoesNotExist:
+                if user.is_superuser or user.role in ["admin", "hr", "manager", "hr_admin", "org_admin", "owner"]:
+                    org_id = user_organization_id(user)
+                    employee = Employee.objects.create(
+                        user=user,
+                        organization_id=org_id,
+                        employee_code=f"ADMIN-{user.id}"
+                    )
+                else:
+                    raise serializers.ValidationError({"detail": "No employee profile found for the current user."})
         
         claim = serializer.save(employee=employee)
         
@@ -111,7 +127,8 @@ class ExpenseClaimViewSet(viewsets.ModelViewSet):
         import mimetypes
         import os
         
-        emp_name = user.get_full_name() or user.email
+        emp_user = employee.user
+        emp_name = (emp_user.get_full_name() or emp_user.email) if emp_user else (user.get_full_name() or user.email)
         category_name = claim.category.name if claim.category else 'General'
         email_html = f"""
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">

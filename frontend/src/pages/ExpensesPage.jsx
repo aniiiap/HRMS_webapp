@@ -9,10 +9,14 @@ import { format } from 'date-fns';
 import { expensesApi } from '../api/expensesApi';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { messageFromError } from '../api/client';
+import { api, messageFromError } from '../api/client';
 
 export default function ExpensesPage() {
     const { user } = useAuth();
+    const isAdmin = Boolean(user?.is_superuser || ['admin', 'hr', 'owner'].includes(user?.role));
+    const [employees, setEmployees] = useState([]);
+    const getEmployeeLabel = (emp) =>
+        [emp?.first_name, emp?.last_name].filter(Boolean).join(' ').trim() || emp?.email || emp?.employee_code || 'selected employee';
     const [claims, setClaims] = useState([]);
     const [categories, setCategories] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -22,6 +26,7 @@ export default function ExpensesPage() {
     const [pageSize, setPageSize] = useState(10);
 
     const [formData, setFormData] = useState({
+        employee: '',
         title: '',
         category: '',
         amount: '',
@@ -29,6 +34,16 @@ export default function ExpensesPage() {
         notes: '',
         receipt: null
     });
+
+    useEffect(() => {
+        if (!isAdmin) return;
+        api.get('/api/employees/', { params: { nopaginate: 'true', is_active: 'true' } })
+            .then((res) => {
+                const empList = res.data?.results || res.data || [];
+                setEmployees(Array.isArray(empList) ? empList : []);
+            })
+            .catch(() => {});
+    }, [isAdmin]);
 
     const maxDateStr = new Date().toISOString().split('T')[0];
     let minDateStr = undefined;
@@ -93,6 +108,7 @@ export default function ExpensesPage() {
 
         setIsSubmitting(true);
         const data = new FormData();
+        if (isAdmin && formData.employee) data.append('employee', formData.employee);
         data.append('title', formData.title);
         if (formData.category) data.append('category', formData.category);
         data.append('amount', formData.amount);
@@ -102,9 +118,16 @@ export default function ExpensesPage() {
 
         try {
             await expensesApi.createClaim(data);
+            const selectedEmp = isAdmin && formData.employee
+                ? employees.find((emp) => String(emp.id) === String(formData.employee))
+                : null;
             setIsModalOpen(false);
-            setFormData({ title: '', category: '', amount: '', date_incurred: '', notes: '', receipt: null });
-            toast.success("Expense claim submitted successfully!");
+            setFormData({ employee: '', title: '', category: '', amount: '', date_incurred: '', notes: '', receipt: null });
+            if (selectedEmp) {
+                toast.success(`Expense claim submitted for ${getEmployeeLabel(selectedEmp)}!`);
+            } else {
+                toast.success("Expense claim submitted successfully!");
+            }
             fetchData();
         } catch (error) {
             toast.error(messageFromError(error));
@@ -228,6 +251,25 @@ export default function ExpensesPage() {
                         </div>
                         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto bg-white">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {isAdmin && (
+                                    <div className="col-span-1 md:col-span-2">
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                                            Employee (Optional — submit on behalf of)
+                                        </label>
+                                        <select
+                                            className="w-full border-slate-200 rounded-xl px-4 py-2 border focus:ring-2 focus:ring-indigo-500"
+                                            value={formData.employee}
+                                            onChange={e => setFormData({ ...formData, employee: e.target.value })}
+                                        >
+                                            <option value="">Myself ({user?.full_name || user?.first_name || user?.email})</option>
+                                            {employees.map(emp => (
+                                                <option key={emp.id} value={emp.id}>
+                                                    {getEmployeeLabel(emp)} {emp.employee_code ? `(${emp.employee_code})` : ''}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                )}
                                 <div className="col-span-1 md:col-span-2">
                                     <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
                                     <input required type="text" className="w-full border-slate-200 rounded-xl px-4 py-2 border focus:ring-2 focus:ring-indigo-500"
