@@ -42,6 +42,15 @@ api.interceptors.response.use(
   (r) => r,
   async (error) => {
     const original = error.config || {}
+    const errCode = error.response?.data?.code
+    const errDetail = String(error.response?.data?.detail || '')
+    if (error.response?.status === 401 && (errCode === 'trial_expired' || errDetail.toLowerCase().includes('trial has expired'))) {
+      tokenStore.clear()
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
+      return Promise.reject(error)
+    }
     if (error.response?.status === 401 && !original._retry && tokenStore.getRefresh()) {
       original._retry = true
       if (!refreshing) {

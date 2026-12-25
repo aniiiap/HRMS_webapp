@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import toast from 'react-hot-toast'
 import { api, tokenStore } from '../api/client'
 import { getFirstAllowedRoute } from '../constants/pages'
 
@@ -44,6 +45,12 @@ export function AuthProvider({ children }) {
     return getFirstAllowedRoute(u)
   }
 
+  const loginWithTokens = (data) => {
+    tokenStore.set(data.access, data.refresh, data.user)
+    setUser(data.user)
+    return data.user
+  }
+
   const logout = async () => {
     try {
       const refresh = tokenStore.getRefresh()
@@ -55,10 +62,37 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  useEffect(() => {
+    if (!user || user.is_superuser || user.organization_plan !== 'trial' || !user.trial_ends_at) {
+      return undefined
+    }
+    const expiresAtMs = new Date(user.trial_ends_at).getTime()
+    if (Number.isNaN(expiresAtMs)) return undefined
+
+    const forceExpireLogout = () => {
+      tokenStore.clear()
+      setUser(null)
+      toast.error('Your 3-day free trial has expired. Please contact GlobalWorkSphere to upgrade.')
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
+    }
+
+    const remainingMs = expiresAtMs - Date.now()
+    if (remainingMs <= 0) {
+      forceExpireLogout()
+      return undefined
+    }
+
+    const timer = window.setTimeout(forceExpireLogout, Math.min(remainingMs, 2147483647))
+    return () => window.clearTimeout(timer)
+  }, [user?.id, user?.organization_plan, user?.trial_ends_at])
+
   const value = useMemo(() => ({
     user,
     loading,
     login,
+    loginWithTokens,
     logout,
     isManagerPlus: ['admin', 'hr', 'manager'].includes(user?.role),
     isPrivileged: ['admin', 'hr'].includes(user?.role),

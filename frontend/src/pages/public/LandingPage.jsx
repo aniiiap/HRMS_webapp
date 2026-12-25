@@ -1644,7 +1644,7 @@ export default function LandingPage() {
             <motion.div variants={fadeUpVariant} className="flex flex-col sm:flex-row items-center gap-3.5 justify-center">
 
               <button 
-                onClick={() => navigate(user ? (user.is_superuser && !user.organization_id ? '/platform' : '/dashboard') : '/login')}
+                onClick={() => navigate(user ? (user.is_superuser && !user.organization_id ? '/platform' : '/dashboard') : '/free-trial')}
                 className="w-full sm:w-auto rounded-full bg-[#0875e1] hover:bg-[#0663c0] text-white px-7 py-3.5 text-sm sm:text-base font-bold shadow-xl shadow-blue-900/40 hover:-translate-y-0.5 hover:shadow-2xl transition-all duration-300 flex items-center justify-center gap-2 group"
               >
 

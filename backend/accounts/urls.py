@@ -25,7 +25,7 @@ router.register("announcements", CompanyAnnouncementViewSet, basename="announcem
 from .views import ActionLogViewSet
 router.register("action-logs", ActionLogViewSet, basename="action-log")
 
-from .public_views import contact_us
+from .public_views import contact_us, free_trial_signup
 
 urlpatterns = [
     path("auth/login/", LoginView.as_view(), name="login"),
@@ -39,5 +39,6 @@ urlpatterns = [
     path("auth/password-reset/confirm/", password_reset_confirm_view, name="password-reset-confirm"),
     path("notifications/mark-all-read/", notifications_mark_all_read_view, name="notifications-mark-all-read"),
     path("public/contact-us/", contact_us, name="contact-us"),
+    path("public/free-trial/", free_trial_signup, name="free-trial-signup"),
     path("", include(router.urls)),
 ]

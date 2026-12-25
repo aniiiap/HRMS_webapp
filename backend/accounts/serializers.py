@@ -15,9 +15,16 @@ def _user_organization(user):
 
 
 def _organization_allowed_pages(org):
-    if org and org.plan == "enterprise" and org.allowed_pages is not None:
+    if org and org.plan in ("enterprise", "trial") and org.allowed_pages is not None:
         return org.allowed_pages
     return None
+
+
+def user_trial_expired(user) -> bool:
+    if not user or getattr(user, "is_superuser", False):
+        return False
+    org = _user_organization(user)
+    return bool(org and getattr(org, "is_trial_expired", False))
 
 
 def _user_payload(user):
@@ -39,6 +46,7 @@ def _user_payload(user):
         "employee_id": ep.id if ep else None,
         "organization_id": user_organization_id(user),
         "organization_plan": org.plan if org else None,
+        "trial_ends_at": org.trial_ends_at.isoformat() if (org and org.trial_ends_at) else None,
         "allowed_pages": _organization_allowed_pages(org),
         "profile_image": profile_img,
         "expense_backdate_limit_days": backdate_limit,
@@ -50,6 +58,7 @@ class UserSerializer(serializers.ModelSerializer):
     employee_id = serializers.SerializerMethodField()
     organization_id = serializers.SerializerMethodField()
     organization_plan = serializers.SerializerMethodField()
+    trial_ends_at = serializers.SerializerMethodField()
     allowed_pages = serializers.SerializerMethodField()
     is_superuser = serializers.BooleanField(read_only=True)
     profile_image = serializers.SerializerMethodField()
@@ -70,6 +79,7 @@ class UserSerializer(serializers.ModelSerializer):
             "employee_id",
             "organization_id",
             "organization_plan",
+            "trial_ends_at",
             "allowed_pages",
             "profile_image",
             "expense_backdate_limit_days",
@@ -81,6 +91,7 @@ class UserSerializer(serializers.ModelSerializer):
             "employee_id",
             "organization_id",
             "organization_plan",
+            "trial_ends_at",
             "allowed_pages",
             "is_superuser",
         )
@@ -95,6 +106,10 @@ class UserSerializer(serializers.ModelSerializer):
     def get_organization_plan(self, user):
         org = _user_organization(user)
         return org.plan if org else None
+
+    def get_trial_ends_at(self, user):
+        org = _user_organization(user)
+        return org.trial_ends_at.isoformat() if (org and org.trial_ends_at) else None
 
     def get_allowed_pages(self, user):
         org = _user_organization(user)
@@ -139,6 +154,17 @@ from rest_framework_simplejwt.exceptions import InvalidToken
 class CustomTokenRefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
         try:
+            from rest_framework_simplejwt.tokens import RefreshToken
+            refresh = RefreshToken(attrs["refresh"])
+            user_id = refresh.get("user_id")
+            if user_id is not None:
+                user = User.objects.select_related(
+                    "organization", "employee_profile__organization"
+                ).filter(pk=user_id).first()
+                if user and user_trial_expired(user):
+                    raise InvalidToken(
+                        "Your 3-day free trial has expired. Please contact GlobalWorkSphere to upgrade your plan."
+                    )
             return super().validate(attrs)
         except User.DoesNotExist:
             raise InvalidToken("User no longer exists")
@@ -170,6 +196,10 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         if hasattr(user, 'organization') and user.organization and not user.organization.is_active:
             raise serializers.ValidationError(
                 {"error": "Your organization's account has been deactivated. Please contact platform support."}
+            )
+        if user_trial_expired(user):
+            raise serializers.ValidationError(
+                {"error": "Your 3-day free trial has expired. Please contact GlobalWorkSphere to upgrade your plan."}
             )
         if not user.check_password(password):
             raise serializers.ValidationError(

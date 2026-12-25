@@ -357,7 +357,7 @@ export default function ProductsPage() {
                   transition={{ duration: 0.2 }}
                 >
                   <Link 
-                    to="/demo" 
+                    to="/free-trial" 
                     className="inline-flex items-center justify-center px-8 py-4 text-base font-bold rounded-full text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-500/30 transition-shadow"
                   >
                     Start Your Free Trial <span className="ml-2">→</span>

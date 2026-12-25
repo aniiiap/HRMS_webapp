@@ -50,6 +50,7 @@ const FeaturesPage = lazy(() => import('./pages/public/FeaturesPage'))
 const PricingPage = lazy(() => import('./pages/public/PricingPage'))
 const AboutPage = lazy(() => import('./pages/public/AboutPage'))
 const RequestDemoPage = lazy(() => import('./pages/public/RequestDemoPage'))
+const FreeTrialPage = lazy(() => import('./pages/public/FreeTrialPage'))
 const AttendanceProductPage = lazy(() => import('./pages/public/AttendanceProductPage'))
 const CoreHRProductPage = lazy(() => import('./pages/public/CoreHRProductPage'))
 const PayrollProductPage = lazy(() => import('./pages/public/PayrollProductPage'))
@@ -81,6 +82,7 @@ export default function App() {
         <Route path="/about" element={<Suspense fallback={<RoutePageFallback />}><AboutPage /></Suspense>} />
         <Route path="/demo" element={<Suspense fallback={<RoutePageFallback />}><RequestDemoPage /></Suspense>} />
         <Route path="/request-demo" element={<Suspense fallback={<RoutePageFallback />}><RequestDemoPage /></Suspense>} />
+        <Route path="/free-trial" element={<Suspense fallback={<RoutePageFallback />}><FreeTrialPage /></Suspense>} />
         <Route path="/contact" element={<Suspense fallback={<RoutePageFallback />}><RequestDemoPage /></Suspense>} />
       </Route>
 

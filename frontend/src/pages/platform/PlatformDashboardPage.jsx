@@ -130,12 +130,20 @@ export default function PlatformDashboardPage() {
                 <tr key={o.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors group">
                   <td className="px-6 py-4">
                     <div className="font-bold text-slate-800 dark:text-slate-200">{o.name}</div>
-                    <div className="text-xs text-slate-400 font-medium">ID: #{o.id}</div>
+                    <div className="text-xs text-slate-400 font-medium">
+                      ID: #{o.id}{o.contact_email ? ` · ${o.contact_email}` : ''}{o.contact_phone ? ` · ${o.contact_phone}` : ''}
+                    </div>
                   </td>
                   <td className="px-6 py-4">
                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 capitalize border border-indigo-100 dark:border-indigo-800/50">
                       {o.plan}
                     </span>
+                    {o.plan === 'trial' && o.trial_ends_at && (
+                      <div className={`text-xs mt-1 font-medium ${new Date(o.trial_ends_at) <= new Date() ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                        {new Date(o.trial_ends_at) <= new Date() ? 'Expired ' : 'Ends '}
+                        {new Date(o.trial_ends_at).toLocaleDateString()}
+                      </div>
+                    )}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex flex-col gap-1">

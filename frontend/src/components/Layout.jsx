@@ -452,6 +452,26 @@ export default function Layout() {
           <section className="relative z-0 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-mesh-light scrollbar-thin dark:bg-mesh-dark">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-brand-500/[0.04] to-transparent dark:from-brand-400/[0.06]" aria-hidden />
             <div className="relative mx-auto w-full max-w-[1600px] motion-safe:animate-fade-up px-4 py-5 md:px-6 md:py-6 lg:px-8 lg:py-7">
+              {!user?.is_superuser && user?.organization_plan === 'trial' && user?.trial_ends_at && (() => {
+                const msLeft = new Date(user.trial_ends_at).getTime() - Date.now()
+                if (msLeft <= 0) return null
+                const hrsTotal = Math.floor(msLeft / (1000 * 60 * 60))
+                const daysLeft = Math.floor(hrsTotal / 24)
+                const hrsLeft = hrsTotal % 24
+                return (
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    <span>
+                      <strong>Free Trial Active:</strong> {daysLeft > 0 ? `${daysLeft}d ` : ''}{hrsLeft}h remaining (expires {new Date(user.trial_ends_at).toLocaleString()})
+                    </span>
+                    <NavLink
+                      to="/pricing"
+                      className="font-bold text-amber-800 underline hover:text-amber-950 dark:text-amber-300"
+                    >
+                      Upgrade Plan →
+                    </NavLink>
+                  </div>
+                )
+              })()}
               <Suspense fallback={<RoutePageFallback />}>
                 <Outlet />
               </Suspense>

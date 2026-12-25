@@ -190,7 +190,7 @@ export default function PlatformOrganizationsPage() {
         is_active: form.is_active,
         send_invite: form.send_invite,
       }
-      if (form.plan === 'enterprise') {
+      if (['enterprise', 'trial'].includes(form.plan)) {
         payload.allowed_pages = form.allowed_pages
       }
       if (form.admin_email.trim()) payload.admin_email = form.admin_email.trim()
@@ -220,6 +220,7 @@ export default function PlatformOrganizationsPage() {
       legal_name: org.legal_name || '',
       contact_email: org.contact_email || '',
       plan: org.plan || 'trial',
+      trial_ends_at: org.trial_ends_at ? new Date(org.trial_ends_at).toISOString().slice(0, 16) : '',
       allowed_pages: Array.isArray(org.allowed_pages) ? org.allowed_pages : ALL_PAGE_KEYS,
       biometric_integration_enabled: !!org.biometric_integration_enabled,
     })
@@ -241,12 +242,17 @@ export default function PlatformOrganizationsPage() {
         plan: editForm.plan,
         biometric_integration_enabled: !!editForm.biometric_integration_enabled,
       }
-      if (editForm.plan === 'enterprise') {
-        const hadLegacyAllPages = editTarget.plan === 'enterprise' && editTarget.allowed_pages == null
+      if (editForm.plan === 'trial') {
+        payload.trial_ends_at = editForm.trial_ends_at ? new Date(editForm.trial_ends_at).toISOString() : null
+      } else {
+        payload.trial_ends_at = null
+      }
+      if (['enterprise', 'trial'].includes(editForm.plan)) {
+        const hadLegacyAllPages = editTarget.plan === editForm.plan && editTarget.allowed_pages == null
         const allSelected =
           editForm.allowed_pages.length === ALL_PAGE_KEYS.length &&
           ALL_PAGE_KEYS.every((k) => editForm.allowed_pages.includes(k))
-        // Preserve null for legacy enterprise companies unless pages were explicitly restricted
+        // Preserve null for legacy companies unless pages were explicitly restricted
         payload.allowed_pages = hadLegacyAllPages && allSelected ? null : editForm.allowed_pages
       } else {
         payload.allowed_pages = null
@@ -371,7 +377,7 @@ export default function PlatformOrganizationsPage() {
               setForm({
                 ...form,
                 plan: nextPlan,
-                allowed_pages: nextPlan === 'enterprise' ? (form.allowed_pages || ALL_PAGE_KEYS) : ALL_PAGE_KEYS,
+                allowed_pages: ['enterprise', 'trial'].includes(nextPlan) ? (form.allowed_pages || ALL_PAGE_KEYS) : ALL_PAGE_KEYS,
               })
             }}
           >
@@ -381,7 +387,7 @@ export default function PlatformOrganizationsPage() {
           </select>
         </div>
 
-        {form.plan === 'enterprise' && (
+        {['enterprise', 'trial'].includes(form.plan) && (
           <PageAccessChecklist
             selectedPages={form.allowed_pages || ALL_PAGE_KEYS}
             onChange={(nextPages) => setForm({ ...form, allowed_pages: nextPages })}
@@ -529,14 +535,21 @@ export default function PlatformOrganizationsPage() {
                     <p className="font-semibold text-slate-900 dark:text-white">{o.name}</p>
                     <p className="font-mono text-xs text-slate-500">{o.slug}</p>
                     {o.contact_email && <p className="text-xs text-slate-500">{o.contact_email}</p>}
+                    {o.contact_phone && <p className="text-xs text-slate-400">{o.contact_phone}</p>}
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center rounded-full border border-indigo-100 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:border-indigo-800/50 dark:bg-indigo-900/30 dark:text-indigo-300">
                       {planLabel(o.plan)}
                     </span>
-                    {o.plan === 'enterprise' && Array.isArray(o.allowed_pages) && (
+                    {['enterprise', 'trial'].includes(o.plan) && Array.isArray(o.allowed_pages) && (
                       <p className="mt-1 text-xs text-slate-500">
                         {o.allowed_pages.length}/{ALL_PAGE_KEYS.length} pages
+                      </p>
+                    )}
+                    {o.plan === 'trial' && o.trial_ends_at && (
+                      <p className={`mt-1 text-xs font-medium ${o.is_trial_expired ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                        {o.is_trial_expired ? 'Expired: ' : 'Ends: '}
+                        {new Date(o.trial_ends_at).toLocaleDateString()}
                       </p>
                     )}
                   </td>
@@ -662,7 +675,7 @@ export default function PlatformOrganizationsPage() {
                     setEditForm({
                       ...editForm,
                       plan: nextPlan,
-                      allowed_pages: nextPlan === 'enterprise' ? (editForm.allowed_pages || ALL_PAGE_KEYS) : ALL_PAGE_KEYS,
+                      allowed_pages: ['enterprise', 'trial'].includes(nextPlan) ? (editForm.allowed_pages || ALL_PAGE_KEYS) : ALL_PAGE_KEYS,
                     })
                   }}
                 >
@@ -673,7 +686,19 @@ export default function PlatformOrganizationsPage() {
               </label>
             </div>
 
-            {editForm.plan === 'enterprise' && (
+            {editForm.plan === 'trial' && (
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Trial expires at
+                <input
+                  type="datetime-local"
+                  className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal dark:border-slate-600 dark:bg-slate-900"
+                  value={editForm.trial_ends_at || ''}
+                  onChange={(e) => setEditForm({ ...editForm, trial_ends_at: e.target.value })}
+                />
+              </label>
+            )}
+
+            {['enterprise', 'trial'].includes(editForm.plan) && (
               <PageAccessChecklist
                 selectedPages={editForm.allowed_pages}
                 onChange={(nextPages) => setEditForm({ ...editForm, allowed_pages: nextPages })}

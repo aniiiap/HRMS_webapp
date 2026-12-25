@@ -22,8 +22,11 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "slug",
             "legal_name",
             "contact_email",
+            "contact_phone",
             "is_active",
             "plan",
+            "trial_ends_at",
+            "is_trial_expired",
             "max_employees",
             "created_at",
             "signature_image",
@@ -42,7 +45,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "auto_delete_old_audit_logs",
             "allowed_pages",
         )
-        read_only_fields = ("id", "created_at")
+        read_only_fields = ("id", "created_at", "is_trial_expired")
 
     def validate_allowed_pages(self, value):
         if value is None:
@@ -62,7 +65,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         plan = attrs.get("plan", getattr(self.instance, "plan", None))
-        if plan != OrganizationPlan.ENTERPRISE:
+        if plan not in (OrganizationPlan.ENTERPRISE, OrganizationPlan.TRIAL):
             attrs["allowed_pages"] = None
         request = self.context.get("request")
         if request and not getattr(request.user, "is_superuser", False):

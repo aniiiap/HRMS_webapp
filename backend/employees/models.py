@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class OrganizationPlan(models.TextChoices):
@@ -16,11 +17,17 @@ class Organization(models.Model):
     slug = models.SlugField(max_length=80, unique=True)
     legal_name = models.CharField(max_length=255, blank=True)
     contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=30, blank=True)
     is_active = models.BooleanField(default=True)
     plan = models.CharField(
         max_length=20,
         choices=OrganizationPlan.choices,
         default=OrganizationPlan.TRIAL,
+    )
+    trial_ends_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When a free trial expires. Null means no trial expiration.",
     )
     
     # Document Branding
@@ -81,6 +88,14 @@ class Organization(models.Model):
     
     class Meta:
         ordering = ["name"]
+
+    @property
+    def is_trial_expired(self) -> bool:
+        return bool(
+            self.plan == OrganizationPlan.TRIAL
+            and self.trial_ends_at is not None
+            and timezone.now() >= self.trial_ends_at
+        )
 
     def __str__(self):
         return self.name
