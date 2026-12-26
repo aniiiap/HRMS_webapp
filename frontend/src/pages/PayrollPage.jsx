@@ -241,7 +241,7 @@ export default function PayrollPage() {
   useEffect(() => {
     if ((payrollSection === 'statutory' && payrollSubTab === 'tax') || activeTab === 'mytax') void loadTax()
     if (activeTab === 'portal') void loadPayslips()
-  }, [payrollSection, activeTab, loadTax, loadPayslips])
+  }, [payrollSection, payrollSubTab, activeTab, loadTax, loadPayslips])
 
   useEffect(() => {
     const match = runs.find(
